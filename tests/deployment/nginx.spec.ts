@@ -16,14 +16,18 @@ describe('nginx deployment contract', () => {
   });
 
   it('sets the required security headers', () => {
-    expect(securityHeaders).toMatch(/add_header X-Frame-Options "SAMEORIGIN" always;/);
+    expect(securityHeaders).toMatch(
+      /add_header X-Frame-Options "SAMEORIGIN" always;/
+    );
     expect(securityHeaders).toMatch(
       /add_header X-Content-Type-Options "nosniff" always;/
     );
     expect(securityHeaders).toMatch(
       /add_header Referrer-Policy "strict-origin-when-cross-origin" always;/
     );
-    expect(securityHeaders).toMatch(/add_header Content-Security-Policy "[^"]+" always;/);
+    expect(securityHeaders).toMatch(
+      /add_header Content-Security-Policy "[^"]+" always;/
+    );
   });
 
   it('applies the security headers to pages and to static assets', () => {
