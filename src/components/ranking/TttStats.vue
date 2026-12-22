@@ -7,7 +7,7 @@
         <dt>{{ total.label }}</dt>
       </div>
     </dl>
-    <template v-if="wins">
+    <div v-if="wins" class="wins">
       <h3>Womit unsere Spieler gewinnen</h3>
       <div class="split" aria-hidden="true">
         <span
@@ -25,7 +25,7 @@
           <span class="count">{{ formatNumber(role.count) }} Siege</span>
         </li>
       </ul>
-    </template>
+    </div>
   </section>
 </template>
 
@@ -41,11 +41,13 @@ const totals = computed(() => [
   { label: 'gespielte Runden aller Spieler', value: props.ttt.rounds_played },
   { label: 'Kills', value: props.ttt.kills },
 ]);
-const roles = computed(() => [
-  { id: 'innocent', label: 'Unschuldig', count: props.ttt.innocent_wins },
-  { id: 'detective', label: 'Detektiv', count: props.ttt.detective_wins },
-  { id: 'traitor', label: 'Traitor', count: props.ttt.traitor_wins },
-]);
+const roles = computed(() =>
+  [
+    { id: 'innocent', label: 'Unschuldig', count: props.ttt.innocent_wins },
+    { id: 'detective', label: 'Detektiv', count: props.ttt.detective_wins },
+    { id: 'traitor', label: 'Traitor', count: props.ttt.traitor_wins },
+  ].filter((role) => role.count)
+);
 const wins = computed(() =>
   roles.value.reduce((sum, role) => sum + role.count, 0)
 );
@@ -53,8 +55,6 @@ const wins = computed(() =>
 
 <style scoped>
 .ttt {
-  display: flex;
-  flex-direction: column;
   padding: 1.25rem 1.5rem 1.5rem;
   background:
     linear-gradient(
@@ -77,8 +77,7 @@ h3 {
 }
 
 h3 {
-  margin: auto 0 0.75rem;
-  padding-top: 1.75rem;
+  margin-bottom: 0.75rem;
   font-size: 1rem;
 }
 
@@ -146,5 +145,26 @@ li {
   width: 12px;
   height: 12px;
   border-radius: 3px;
+}
+
+.wins {
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 1200px) {
+  .ttt {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 3rem;
+    padding-block: 1.5rem 1.75rem;
+  }
+
+  h2 {
+    grid-column: 1 / -1;
+  }
+
+  .wins {
+    margin-top: 1rem;
+  }
 }
 </style>

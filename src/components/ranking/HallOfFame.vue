@@ -96,16 +96,20 @@ const records = ref<Record<string, RecordEntry[]>>({});
 const seasons = ref<SeasonChampions[]>([]);
 const selectedSeason = ref('');
 
+// A record nobody competes for is not shown
 const groups = computed(() =>
   RECORD_GROUPS.map((group) => ({
     ...group,
     records: group.records.filter(
-      (record) => records.value[record.key]?.length
+      (record) => records.value[record.key]?.length === 3
     ),
   })).filter((group) => group.records.length)
 );
 
-const holders = computed(() => getTitleHolders(records.value));
+const shownKeys = computed(() =>
+  groups.value.flatMap((group) => group.records.map((record) => record.key))
+);
+const holders = computed(() => getTitleHolders(records.value, shownKeys.value));
 const legend = computed(() => holders.value[0]);
 const rivals = computed(() => holders.value.slice(1, 4));
 

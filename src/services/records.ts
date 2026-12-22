@@ -111,7 +111,7 @@ export const RECORD_GROUPS: { title: string; records: RecordDefinition[] }[] = [
       {
         key: 'ttt_kd',
         label: 'Tödliche Bilanz',
-        about: 'Kills pro Tod, ab 100 Runden',
+        about: 'Kills pro Tod, ab 10 Runden',
         format: (value) => `${formatNumber(value, 2)} K/D`,
       },
     ],
@@ -129,18 +129,21 @@ export const rankEntries = (entries: ApiEntry[] = []): RecordEntry[] => {
 
 /** Everyone who holds a record, most records first. A shared first place counts for all. */
 export const getTitleHolders = (
-  records: Record<string, RecordEntry[]>
+  records: Record<string, RecordEntry[]>,
+  shownKeys: string[]
 ): TitleHolder[] => {
   const holders = new Map<number, TitleHolder>();
-  RECORD_GROUPS.flatMap((group) => group.records).forEach((record) => {
-    (records[record.key] ?? [])
-      .filter((entry) => entry.place === 1)
-      .forEach(({ id, name, level }) => {
-        const holder = holders.get(id) ?? { id, name, level, titles: [] };
-        holder.titles.push(record.label);
-        holders.set(id, holder);
-      });
-  });
+  RECORD_GROUPS.flatMap((group) => group.records)
+    .filter((record) => shownKeys.includes(record.key))
+    .forEach((record) => {
+      (records[record.key] ?? [])
+        .filter((entry) => entry.place === 1)
+        .forEach(({ id, name, level }) => {
+          const holder = holders.get(id) ?? { id, name, level, titles: [] };
+          holder.titles.push(record.label);
+          holders.set(id, holder);
+        });
+    });
   return [...holders.values()].sort(
     (a, b) => b.titles.length - a.titles.length || b.level - a.level
   );

@@ -9,7 +9,7 @@
           class="level-column"
           :data-tip="`${formatLevel(bar.level)}: ${bar.count} Spieler`"
         >
-          <span class="level-bar" :style="{ height: `${share(bar.count, maxLevel)}%` }"></span>
+          <span class="level-bar" :style="{ '--share': bar.count / maxLevel }"></span>
           <span class="level-tick">{{ bar.level % 5 === 0 || bar.level === 1 ? bar.level : '' }}</span>
         </div>
       </div>
@@ -27,21 +27,6 @@
         </li>
       </ul>
     </section>
-
-    <section>
-      <h2>Plattformen</h2>
-      <ul class="platforms">
-        <li v-for="platform in platforms" :key="platform.name">
-          <img :src="platform.image" alt="" />
-          <div>
-            <p><strong>{{ platform.count }}</strong> auf {{ platform.name }}</p>
-            <span class="track"><span :style="{ width: `${share(platform.count, data.total_users)}%` }"></span></span>
-            <p class="hint">{{ share(platform.count, data.total_users) }} % aller Spieler</p>
-          </div>
-        </li>
-      </ul>
-      <p class="hint">Wer beide Plattformen nutzt, zählt bei beiden mit.</p>
-    </section>
   </div>
   <p v-else-if="failed" class="failed">Die Verteilung konnte nicht geladen werden.</p>
 </template>
@@ -50,18 +35,16 @@
 import { computed, onMounted, ref } from 'vue';
 import { RANKS } from '../../services/cosmetics';
 import { formatLevel } from '../../services/format';
-import discordImage from '../../assets/images/other/discord.webp';
-import teamspeakImage from '../../assets/images/other/teamspeak.webp';
 
 interface Distribution {
   total_users: number;
-  total_discord_users: number;
-  total_teamspeak_users: number;
   users_per_rank: Record<string, number>;
   users_per_division: Record<string, number>;
 }
 
 const MAX_LEVEL = 25;
+
+const props = defineProps<{ seasonPlayers?: number }>();
 
 const data = ref<Distribution | null>(null);
 const failed = ref(false);
@@ -80,18 +63,19 @@ const levelSummary = computed(() =>
     .join(', ')
 );
 
+// Everyone starts in Bronze, so without this it also counts players of past years
+const inactive = computed(() =>
+  props.seasonPlayers === undefined || !data.value
+    ? 0
+    : data.value.total_users - props.seasonPlayers
+);
 const divisions = computed(() =>
-  [...RANKS].reverse().map((rank) => ({
-    rank,
-    count: data.value?.users_per_division?.[rank.id] ?? 0,
-  }))
+  [...RANKS].reverse().map((rank) => {
+    const count = data.value?.users_per_division?.[rank.id] ?? 0;
+    return { rank, count: rank.id === 1 ? Math.max(0, count - inactive.value) : count };
+  })
 );
 const maxDivision = computed(() => Math.max(1, ...divisions.value.map((row) => row.count)));
-
-const platforms = computed(() => [
-  { name: 'Discord', image: discordImage, count: data.value?.total_discord_users ?? 0 },
-  { name: 'TeamSpeak', image: teamspeakImage, count: data.value?.total_teamspeak_users ?? 0 },
-]);
 
 const share = (value: number, total: number) =>
   total > 0 ? Math.round((value / total) * 100) : 0;
@@ -156,10 +140,10 @@ h2 {
 .level-bar {
   width: calc(100% - 4px);
   max-width: 26px;
-  /* The tick row below takes 26px of the column */
-  flex: 0 1 auto;
+  /* 26px for the tick row below, 30px for the tooltip above */
+  flex: none;
+  height: calc((100% - 56px) * var(--share));
   min-height: 2px;
-  margin-top: 30px;
   border-radius: 4px 4px 0 0;
   background: var(--clr-primary);
 }
@@ -243,29 +227,6 @@ ul {
   background: var(--clr-primary);
 }
 
-.platforms {
-  display: grid;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.platforms li {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  gap: 1rem;
-  color: var(--clr-text-primary);
-}
-
-.platforms img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-
-.platforms .track {
-  margin: 0.5rem 0 0.4rem;
-}
-
 /* Joins the grid of the statistics page */
 @media (min-width: 1400px) {
   .distribution {
@@ -276,11 +237,6 @@ ul {
     display: flex;
     flex-direction: column;
     grid-column: span 3;
-  }
-
-  .platforms {
-    flex: 1;
-    align-content: space-evenly;
   }
 
   .levels {

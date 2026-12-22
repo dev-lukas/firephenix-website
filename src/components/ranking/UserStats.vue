@@ -10,12 +10,8 @@
           Das sind {{ years }} Jahre ohne eine einzige Pause.
         </p>
       </div>
-      <p class="online">
-        <span
-          class="dot"
-          :class="{ on: shown.online_users }"
-          aria-hidden="true"
-        ></span>
+      <p v-if="shown.online_users >= MIN_ONLINE" class="online">
+        <span class="dot" aria-hidden="true"></span>
         <strong>{{ formatNumber(shown.online_users) }}</strong> gerade online
       </p>
     </div>
@@ -33,6 +29,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Community } from '../../types/community';
 import { WEEKDAYS, formatNumber } from '../../services/format';
+
+// A lone player online says little about the community
+const MIN_ONLINE = 3;
 
 const props = defineProps<{ community: Community | null }>();
 
@@ -54,12 +53,6 @@ const shown = computed(() => ({
 }));
 const years = computed(() => Math.floor(target.value.hours / 24 / 365));
 
-const formatDate = (date: string) =>
-  new Date(`${date}T12:00`).toLocaleDateString('de-DE', {
-    month: 'short',
-    year: 'numeric',
-  });
-
 const facts = computed(() => {
   const list = [
     { label: 'Spieler', value: formatNumber(shown.value.total_users) },
@@ -69,18 +62,10 @@ const facts = computed(() => {
       value: loaded.value ? WEEKDAYS[favoriteDay.value] : '-',
     },
   ];
-  if (!props.community) return list;
-  const { active, peak } = props.community;
-  list.splice(
-    1,
-    0,
-    { label: 'Aktiv diesen Monat', value: formatNumber(active.month) },
-    { label: 'Aktiv diese Season', value: formatNumber(active.season) }
-  );
-  if (peak) {
-    list.push({
-      label: `Rekord gleichzeitig, ${formatDate(peak.date)}`,
-      value: formatNumber(peak.users),
+  if (props.community) {
+    list.splice(1, 0, {
+      label: 'Aktiv diese Season',
+      value: formatNumber(props.community.season_players),
     });
   }
   return list;
@@ -189,10 +174,6 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--clr-surface-4);
-}
-
-.dot.on {
   background: var(--clr-success);
   animation: pulse 2.4s ease-out infinite;
 }
@@ -251,7 +232,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dot.on {
+  .dot {
     animation: none;
   }
 }

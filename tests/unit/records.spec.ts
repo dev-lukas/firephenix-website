@@ -29,11 +29,14 @@ describe('rankEntries', () => {
 
 describe('getTitleHolders', () => {
   it('puts the player with the most records first and counts shared records for everyone', () => {
-    const holders = getTitleHolders({
-      ttt_kills: rankEntries([entry(1, 5), entry(2, 4)]),
-      ttt_wins: rankEntries([entry(2, 9), entry(1, 9)]),
-      most_active_times: rankEntries([entry(3, 28)]),
-    });
+    const holders = getTitleHolders(
+      {
+        ttt_kills: rankEntries([entry(1, 5), entry(2, 4)]),
+        ttt_wins: rankEntries([entry(2, 9), entry(1, 9)]),
+        most_logins: rankEntries([entry(3, 28)]),
+      },
+      ['ttt_kills', 'ttt_wins']
+    );
     expect(holders.map(({ id, titles }) => [id, titles])).toEqual([
       [1, ['Scharfschütze', 'Seriensieger']],
       [2, ['Seriensieger']],

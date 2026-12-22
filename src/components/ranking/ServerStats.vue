@@ -2,24 +2,24 @@
   <div class="server-stats" :class="{ extended: community }">
     <UserStats :community="community" />
     <ActivityCalendar v-if="community?.days.length" :days="community.days" />
-    <UsageChart class="usage" :typical-day="community?.typical_day" />
+    <UsageChart
+      class="usage"
+      :typical-day="community?.typical_day"
+      :days="community?.days"
+    />
     <HeatMapChart
       v-if="community"
       class="week"
       :heatmap-data="{ data: community.heatmap }"
       title="Wann ist am meisten los?"
     />
-    <TttStats
-      v-if="community?.ttt.rounds_played"
-      class="half"
-      :ttt="community.ttt"
-    />
     <PlayerGrowth
       v-if="community?.new_players.length"
-      class="half"
+      class="growth-card"
       :years="community.new_players"
     />
-    <UserDistribution />
+    <UserDistribution :season-players="community?.season_players" />
+    <TttStats v-if="community?.ttt.rounds_played" :ttt="community.ttt" />
   </div>
 </template>
 
@@ -87,8 +87,12 @@ onMounted(async () => {
     height: 100%;
   }
 
-  .extended > .half {
-    grid-column: span 6;
+  .growth-card {
+    grid-column: span 4;
+  }
+
+  .extended :deep(.levels) {
+    grid-column: span 5;
   }
 }
 </style>

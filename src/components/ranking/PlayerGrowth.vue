@@ -1,16 +1,13 @@
 <template>
   <section class="growth">
     <header>
-      <h2>Neue Spieler pro Jahr</h2>
-      <p>seit {{ years[0].year }} dabei: {{ formatNumber(total) }}</p>
+      <h2>So sind wir gewachsen</h2>
+      <p>Spieler insgesamt</p>
     </header>
     <ol>
       <li v-for="bar in bars" :key="bar.year">
-        <span class="count">{{ bar.count }}</span>
-        <span
-          class="bar"
-          :style="{ height: `${(bar.count / max) * 100}%` }"
-        ></span>
+        <span class="count">{{ formatNumber(bar.count) }}</span>
+        <span class="bar" :style="{ '--share': bar.count / max }"></span>
         <span class="year" :class="{ running: bar.year === thisYear }">{{
           bar.year
         }}</span>
@@ -27,20 +24,18 @@ const props = defineProps<{ years: { year: number; count: number }[] }>();
 
 const thisYear = new Date().getFullYear();
 
-// Years without anyone new still need their place on the axis
+// Years without anyone new keep their place on the axis
 const bars = computed(() => {
   const first = props.years[0].year;
-  const last = Math.max(first, props.years[props.years.length - 1].year);
-  return Array.from({ length: last - first + 1 }, (_, index) => ({
-    year: first + index,
-    count:
-      props.years.find((entry) => entry.year === first + index)?.count ?? 0,
-  }));
+  const last = Math.max(thisYear, props.years[props.years.length - 1].year);
+  let total = 0;
+  return Array.from({ length: last - first + 1 }, (_, index) => {
+    total +=
+      props.years.find((entry) => entry.year === first + index)?.count ?? 0;
+    return { year: first + index, count: total };
+  });
 });
 const max = computed(() => Math.max(1, ...bars.value.map((bar) => bar.count)));
-const total = computed(() =>
-  bars.value.reduce((sum, bar) => sum + bar.count, 0)
-);
 </script>
 
 <style scoped>
@@ -75,7 +70,7 @@ p,
 ol {
   display: flex;
   flex: 1;
-  gap: 0.6rem;
+  gap: 0.4rem;
   min-height: 220px;
   margin-top: 1rem;
   list-style: none;
@@ -90,8 +85,10 @@ li {
   min-width: 0;
 }
 
+/* 3.4rem are left for the number above and the year below */
 .bar {
-  flex: 0 1 auto;
+  flex: none;
+  height: calc((100% - 3.4rem) * var(--share));
   width: 100%;
   max-width: 56px;
   min-height: 2px;
@@ -107,7 +104,7 @@ li {
 .count {
   padding-bottom: 0.3rem;
   color: var(--clr-text-primary);
-  font-size: 0.92rem;
+  font-size: 0.87rem;
   font-variant-numeric: tabular-nums;
 }
 

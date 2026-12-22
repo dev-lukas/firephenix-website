@@ -1,28 +1,41 @@
 <template>
   <section class="usage">
     <div class="usage-bar">
-      <h2>Nutzer online</h2>
-      <SegmentedTabs v-model="period" :tabs="PERIODS" label="Zeitraum" />
+      <h2>
+        {{ period === 'monthly' ? 'Stunden online pro Tag' : 'Nutzer online' }}
+      </h2>
+      <SegmentedTabs v-model="period" :tabs="periods" label="Zeitraum" />
     </div>
     <p v-if="hasTypical && !failed" class="legend">
       <span class="now">Letzte 24 Stunden</span>
       <span class="typical">Üblich um diese Zeit</span>
     </p>
-    <p v-if="failed" class="usage-message">Der Verlauf konnte nicht geladen werden.</p>
+    <p v-if="failed" class="usage-message">
+      Der Verlauf konnte nicht geladen werden.
+    </p>
     <div v-show="!failed" class="usage-chart">
-      <canvas ref="canvas" role="img" aria-label="Verlauf der Nutzer, die online sind"></canvas>
+      <canvas
+        ref="canvas"
+        role="img"
+        :aria-label="
+          period === 'monthly'
+            ? 'Stunden online an jedem der letzten 30 Tage'
+            : 'Verlauf der Nutzer, die online sind'
+        "
+      ></canvas>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Chart from 'chart.js/auto';
 import SegmentedTabs from '../base/SegmentedTabs.vue';
 
 const PERIODS = [
-  { id: 'daily', label: '24 Stunden' },
+  { id: 'monthly', label: '30 Tage' },
   { id: 'weekly', label: 'Letzte Woche' },
+  { id: 'daily', label: '24 Stunden' },
 ];
 
 // The API sends "14" for the day view and "Mon 14" for the week view
@@ -40,24 +53,49 @@ const formatLabel = (label: string) => {
   return hour ? `${WEEKDAYS[first] ?? first} ${hour} Uhr` : `${first} Uhr`;
 };
 
-const props = defineProps<{ typicalDay?: Record<string, number> }>();
+const props = defineProps<{
+  typicalDay?: Record<string, number>;
+  days?: { date: string; hours: number }[];
+}>();
+
+// Today is not over yet and would look like a drop
+const lastDays = computed(() => {
+  const today = new Date().toLocaleDateString('sv-SE');
+  return (props.days ?? []).filter((day) => day.date < today).slice(-30);
+});
+const periods = computed(() =>
+  PERIODS.filter(({ id }) => id !== 'monthly' || lastDays.value.length)
+);
 
 const canvas = ref<HTMLCanvasElement | null>(null);
-const period = ref('daily');
+const period = ref('weekly');
 const failed = ref(false);
 const hasTypical = ref(false);
 let chart: Chart | undefined;
 
 const draw = async (selected: string) => {
   let usage: { labels: string[]; data: number[] };
-  try {
-    const response = await fetch(`/api/ranking/usage?period=${selected}`);
-    if (!response.ok) throw new Error(`Status ${response.status}`);
-    usage = await response.json();
-  } catch (error) {
-    console.error('Error fetching usage data:', error);
-    failed.value = selected === period.value || failed.value;
-    return;
+  if (selected === 'monthly') {
+    usage = {
+      labels: lastDays.value.map(({ date }) =>
+        new Date(`${date}T12:00`).toLocaleDateString('de-DE', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        })
+      ),
+      data: lastDays.value.map((day) => day.hours),
+    };
+  } else {
+    try {
+      const response = await fetch(`/api/ranking/usage?period=${selected}`);
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      usage = await response.json();
+    } catch (error) {
+      console.error('Error fetching usage data:', error);
+      failed.value = selected === period.value || failed.value;
+      return;
+    }
   }
   if (selected !== period.value || !canvas.value) return;
   failed.value = false;
@@ -71,10 +109,11 @@ const draw = async (selected: string) => {
   chart = new Chart(canvas.value, {
     type: 'line',
     data: {
-      labels: usage.labels.map(formatLabel),
+      labels:
+        selected === 'monthly' ? usage.labels : usage.labels.map(formatLabel),
       datasets: [
         {
-          label: 'Nutzer online',
+          label: selected === 'monthly' ? 'Stunden' : 'Nutzer online',
           data: usage.data,
           borderColor: '#f98500',
           borderWidth: 2,
@@ -128,10 +167,11 @@ const draw = async (selected: string) => {
 };
 
 watch(period, draw);
-watch(
-  () => props.typicalDay,
-  () => draw(period.value)
-);
+watch(lastDays, () => {
+  if (lastDays.value.length && period.value === 'weekly')
+    period.value = 'monthly';
+  else draw(period.value);
+});
 onMounted(() => draw(period.value));
 onBeforeUnmount(() => chart?.destroy());
 </script>
