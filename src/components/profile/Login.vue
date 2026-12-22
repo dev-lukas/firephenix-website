@@ -1,79 +1,61 @@
-// views/Login.vue
 <template>
-  <div class="login-page">
-    <h1 class="page-title">Manage deinen Account</h1>
-    <div class="login-section">
-      <div class="steam-login-box glow-effect">
-        <div class="glow-container">
-          <div class="glow"></div>
-        </div>
-        <div class="steam-logo">
-          <img
-            :src="steamLogo"
-            alt="Steam Logo"
-            class="steam-logo-img"
-          />
-        </div>
-        <button 
-          class="steam-login-button" 
-          :disabled="!canLogin"
+  <PageLayout>
+    <div class="login">
+      <section class="login-card">
+        <img :src="steamLogo" alt="Steam" />
+        <h1>Melde dich an</h1>
+        <p>Dein Profil ist mit deinem Steam-Konto verknüpft. Ein eigenes Passwort brauchst du nicht.</p>
+        <button
+          type="button"
+          class="steam-login-button"
           :class="{ 'button-disabled': !canLogin }"
+          :disabled="!canLogin"
           @click="handleSteamLogin"
         >
-          <span class="button-content">
-            Mit Steam einloggen
-          </span>
+          Mit Steam einloggen
         </button>
-        <p class="login-disclaimer">
-          <span v-if="canLogin">
-            Dies wird dich zu Steams Login-Seite weiterleiten.
-          </span>
-          <span v-else class="cookie-required-notice">
-            <font-awesome-icon :icon="faExclamationTriangle" />
-            Bitte akzeptiere Cookies, um dich einzuloggen.
-          </span>
+        <p v-if="canLogin" class="login-note">Dies wird dich zu Steams Login-Seite weiterleiten.</p>
+        <p v-else class="login-note cookie-required-notice">
+          <font-awesome-icon :icon="faExclamationTriangle" />
+          Bitte akzeptiere Cookies, um dich einzuloggen.
         </p>
-      </div>
-    </div>    <div class="login-container">
-      <div class="benefits-section">
-        <div class="benefits-grid">
-          <div
-            v-for="(benefit, index) in benefits"
-            :key="index"
-            class="benefit-card"
-          >
-            <div class="benefit-icon">
-              <font-awesome-icon :icon="benefit.icon" />
+      </section>
+
+      <section class="benefits">
+        <h2>Das wartet in deinem Profil</h2>
+        <ul>
+          <li v-for="benefit in BENEFITS" :key="benefit.title">
+            <font-awesome-icon :icon="benefit.icon" fixed-width />
+            <div>
+              <h3>{{ benefit.title }}</h3>
+              <p>{{ benefit.description }}</p>
             </div>
-            <h3>{{ benefit.title }}</h3>
-            <p>{{ benefit.description }}</p>
-          </div>
-        </div>
-      </div>
+          </li>
+        </ul>
+      </section>
     </div>
-    <footer class="steam-footer">
-      <div class="footer-content">
-        © 2025 Valve Corporation. Steam und das Steam-Logo sind Marken und/oder
-        eingetragene Marken von Valve Corporation in den USA und/oder anderen
-        Ländern.
-      </div>
-    </footer>
-    
-    <!-- Cookie Banner -->
+
+    <p class="steam-legal">
+      © 2025 Valve Corporation. Steam und das Steam-Logo sind Marken und/oder
+      eingetragene Marken von Valve Corporation in den USA und/oder anderen
+      Ländern.
+    </p>
+
     <cookie-banner @consent-changed="handleConsentChanged" />
-  </div>
+  </PageLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import {
+  faArrowsRotate,
+  faExclamationTriangle,
+  faGift,
+  faUsers,
+} from '@fortawesome/free-solid-svg-icons';
 import CookieBanner from '../base/CookieBanner.vue';
-import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
-
-interface Benefit {
-  icon: string;
-  title: string;
-  description: string;
-}
+import PageLayout from '../base/PageLayout.vue';
+import steamLogo from '../../assets/images/other/steam.webp';
 
 interface CookieConsent {
   essential: boolean;
@@ -82,30 +64,25 @@ interface CookieConsent {
   timestamp: number;
 }
 
-const canLogin = ref(false);
-
-const steamLogo = new URL('../../assets/images/other/steam.webp', import.meta.url).href;
-
-const benefits: Benefit[] = [
+const BENEFITS = [
   {
-    icon: 'fas fa-trophy',
+    icon: faArrowsRotate,
     title: 'Zeit Sync',
-    description:
-      'Synchronisiere deine Onlinezeit und Level zwischen Discord und TeamSpeak',
+    description: 'Synchronisiere deine Onlinezeit und Level zwischen Discord und TeamSpeak',
   },
   {
-    icon: 'fas fa-users',
+    icon: faUsers,
     title: 'Permanente Channel',
-    description:
-      'Erstelle deinen eigenen permanenten Channel auf den Voice-Servern',
+    description: 'Erstelle deinen eigenen permanenten Channel auf den Voice-Servern',
   },
   {
-    icon: 'fas fa-trophy',
+    icon: faGift,
     title: 'Cosmetics',
-    description:
-      'Erhalte exklusive Kosmetik in TTT und auf anderen FirePhenix Game-Servern',
+    description: 'Erhalte exklusive Kosmetik in TTT und auf anderen FirePhenix Game-Servern',
   },
 ];
+
+const canLogin = ref(false);
 
 const handleSteamLogin = () => {
   if (canLogin.value) {
@@ -119,365 +96,155 @@ const handleConsentChanged = (consent: CookieConsent) => {
 </script>
 
 <style scoped>
-.login-page {
-  min-height: 100vh;
-  background: linear-gradient(
-    135deg,
-    var(--clr-background) 0%,
-    var(--clr-background-dark) 100%
-  );
-  padding: 80px 0 0;
-  color: var(--clr-text-primary);
-  display: flex;
-  flex-direction: column;
-}
-
-.page-title {
-  text-align: center;
-  font-size: min(2.8rem, 8vw);
-  margin-bottom: 3rem;
-  color: var(--clr-text-primary);
-  background: linear-gradient(45deg, var(--clr-primary), var(--clr-accent));
-  animation: titleFadeIn 0.8s ease-out;
-}
-
-.login-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3rem;
-  margin-bottom: 4rem;
-  animation: containerSlideUp 0.6s ease-out;
-}
-
-.benefits-section {
-  margin-top: 4rem;
-}
-
-.benefits-grid {
+.login {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
-  max-width: 1000px;
-  margin: 0 auto;
-}
-
-.benefit-card {
-  background: var(--clr-surface);
-  border-radius: 15px;
-  padding: 1.5rem;
-  text-align: center;
-  border: 1px solid var(--clr-border);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
-  animation: cardFadeIn 0.5s ease-out forwards;
-  opacity: 0;
-}
-
-.benefit-card h3 {
-  color: var(--clr-primary);
-  margin-bottom: 1rem;
-}
-
-.benefit-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
-}
-
-.benefit-icon {
-  font-size: 2rem;
-  color: var(--clr-primary);
-  margin-bottom: 1rem;
-}
-
-.steam-login-box {
-  background: var(--clr-surface);
-  border-radius: 20px;
-  padding: 3rem 2rem;
-  text-align: center;
-  border: 1px solid var(--clr-border);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  animation: loginBoxSlideIn 0.8s ease-out;
-  width: min(90%, 400px);
-  margin: 0 auto;
-}
-
-.steam-logo-img {
-  max-width: min(200px, 50vw);
-  height: auto;
-  margin-bottom: 2rem;
-}
-
-.steam-login-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-}
-
-.button-content {
-  display: flex;
+  grid-template-columns: minmax(0, 420px) minmax(0, 440px);
   align-items: center;
   justify-content: center;
-  gap: 0.8rem;
+  gap: 4rem;
+  min-height: 60vh;
 }
 
-.login-disclaimer {
-  color: var(--clr-text-secondary);
-  font-size: 0.9rem;
-  margin-top: 1rem;
-}
-
-.steam-login-box {
-  position: relative;
-  background: var(--clr-surface);
-  border-radius: 20px;
-  padding: 3rem 2rem;
+.login-card {
+  padding: 2rem;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(249, 133, 0, 0.16), transparent),
+    var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
   text-align: center;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  animation: loginBoxSlideIn 0.8s ease-out;
-  width: min(90%, 400px);
-  margin: 0 auto;
-  overflow: hidden;
-  backdrop-filter: blur(10px);
-  background: rgba(28, 28, 28, 0.8);
 }
 
-.glow-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  z-index: 0;
+.login-card img {
+  width: 170px;
+  height: auto;
 }
 
-.glow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 120%;
-  height: 120%;
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 140, 0, 0.15) 0%,
-    rgba(255, 69, 0, 0.1) 25%,
-    rgba(255, 69, 0, 0.05) 50%,
-    transparent 70%
-  );
-  animation: glowPulse 3s ease-in-out infinite;
-  z-index: 1;
+h1 {
+  margin: 1.25rem 0 0.5rem;
+  color: var(--clr-text-primary);
+  font-size: 1.7rem;
 }
 
-.steam-logo,
-.steam-login-button,
-.login-disclaimer {
-  position: relative;
-  z-index: 2;
+p {
+  color: var(--clr-muted);
+  line-height: 1.5;
 }
 
 .steam-login-button {
+  width: 100%;
+  min-height: 52px;
+  margin: 1.5rem 0 0.9rem;
+  border: 0;
+  border-radius: 12px;
   background: var(--clr-primary);
-  border: none;
-  border-radius: 10px;
-  padding: 1rem 2rem;
-  color: white;
-  font-size: 1.1rem;
+  color: #1a1000;
+  font-size: 1.05rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.3s ease;
-  margin: 2rem 0;
-  width: 100%;
-  position: relative;
-  overflow: hidden;
+  transition: background 0.2s ease;
 }
 
-.steam-login-button::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.2),
-    transparent
-  );
-  transition: 0.5s;
+.steam-login-button:hover:not(:disabled) {
+  background: var(--clr-primary-light);
 }
 
-.steam-login-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 20px rgba(255, 69, 0, 0.4);
-}
-
-.steam-login-button:hover::before {
-  left: 100%;
-}
-
-.steam-login-button.button-disabled {
-  background: var(--clr-surface-dark, #3a3a3a);
-  color: var(--clr-text-secondary);
+.steam-login-button:disabled {
+  background: var(--clr-surface-3);
+  color: var(--clr-muted);
   cursor: not-allowed;
-  opacity: 0.6;
-  transform: none;
-  box-shadow: none;
 }
 
-.steam-login-button.button-disabled:hover {
-  transform: none;
-  box-shadow: none;
-}
-
-.steam-login-button.button-disabled::before {
-  display: none;
+.login-note {
+  font-size: 0.93rem;
 }
 
 .cookie-required-notice {
-  color: var(--clr-accent, #ff4500);
-  font-weight: 500;
+  color: var(--clr-primary-light);
+}
+
+h2 {
+  margin-bottom: 1.5rem;
+  color: var(--clr-text-primary);
+  font-size: 1.25rem;
+}
+
+ul {
+  display: grid;
+  gap: 1.5rem;
+  list-style: none;
+}
+
+li {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  animation: pulse 2s infinite;
+  gap: 1.1rem;
 }
 
-.cookie-required-notice i {
-  color: var(--clr-accent, #ff4500);
+li svg {
+  flex: 0 0 1.7rem;
+  margin-top: 0.15rem;
+  color: var(--clr-primary);
+  font-size: 1.35rem;
 }
 
-@keyframes glowPulse {
-  0% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    opacity: 0.8;
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-  100% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(1);
-  }
+h3 {
+  margin-bottom: 0.2rem;
+  color: var(--clr-text-primary);
+  font-size: 1.05rem;
 }
 
-.steam-login-box:hover .glow {
-  animation: glowPulse 2s ease-in-out infinite;
-}
-
-/* Enhance the steam logo with a subtle glow */
-.steam-logo-img {
-  filter: drop-shadow(0 0 10px rgba(255, 140, 0, 0.2));
-}
-
-.login-disclaimer {
-  color: rgba(255, 255, 255, 0.7);
-  text-shadow: 0 0 10px rgba(255, 140, 0, 0.3);
-}
-
-.steam-footer {
-  width: 100%;
-  padding: 2rem 1rem;
-  margin-top: auto;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.3), transparent);
-}
-
-.footer-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  text-align: center;
-  color: var(--clr-text-secondary);
+.steam-legal {
+  max-width: 80ch;
+  margin: 3rem auto 0;
   font-size: 0.8rem;
-  line-height: 1.5;
-  opacity: 0.7;
-  transition: opacity 0.3s ease;
+  text-align: center;
 }
 
-.footer-content:hover {
-  opacity: 1;
-}
+@media (min-width: 1400px) {
+  .login {
+    grid-template-columns: minmax(0, 560px) minmax(0, 620px);
+    gap: 6rem;
+    min-height: 68vh;
+  }
 
-@keyframes titleFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
+  .login-card {
+    padding: 3rem;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes containerSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  .login-card img {
+    width: 200px;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes cardFadeIn {
-  to {
-    opacity: 1;
+  h1 {
+    font-size: 2.2rem;
   }
-}
 
-@keyframes loginBoxSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
+  h2 {
+    margin-bottom: 2rem;
+    font-size: 1.6rem;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  ul {
+    gap: 2.25rem;
+  }
+
+  h3 {
+    font-size: 1.2rem;
+  }
+
+  li p {
+    font-size: 1.05rem;
   }
 }
 
-@keyframes pulse {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@media (max-width: 768px) {
-  .login-page {
-    padding: 76px 16px 32px;
+@media (max-width: 860px) {
+  .login {
+    grid-template-columns: minmax(0, 440px);
+    gap: 2.5rem;
   }
 
-  .benefits-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .steam-login-box {
-    padding: 2rem 1.5rem;
-  }
-
-  .glow {
-    width: 140%;
-    height: 140%;
-  }
-
-  .footer-content {
-    font-size: 0.7rem;
-  }
-
-  .steam-footer {
-    padding: 1.5rem 1rem;
+  .login-card {
+    padding: 1.5rem;
   }
 }
 </style>

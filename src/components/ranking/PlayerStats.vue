@@ -84,7 +84,7 @@ const formatTime = (minutes) => {
   const hours = Math.floor(minutes / 60);
   if (hours === 0) return `${minutes} Minuten`;
   if (hours === 1) return '1 Stunde';
-  return `${hours} Stunden`;
+  return `${hours.toLocaleString('de-DE')} Stunden`;
 };
 
 const displayTotalTime = ref(0);
@@ -140,7 +140,7 @@ watch(currentStreak, (v) => animateValue(displayCurrentStreak, v, 800));
 .stat-card {
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
   display: flex;
   z-index: 1;
@@ -174,7 +174,7 @@ watch(currentStreak, (v) => animateValue(displayCurrentStreak, v, 800));
 }
 
 .stat-card svg {
-  font-size: 2.5rem;
+  font-size: 1.8rem;
   color: var(--clr-primary);
 }
 
@@ -197,7 +197,7 @@ watch(currentStreak, (v) => animateValue(displayCurrentStreak, v, 800));
 
 /* Streak card */
 .streak-icon {
-  font-size: 2.5rem;
+  font-size: 1.8rem;
   color: var(--clr-primary);
 }
 
@@ -214,12 +214,13 @@ watch(currentStreak, (v) => animateValue(displayCurrentStreak, v, 800));
 
 @media (max-width: 768px) {
   .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 
   .stat-card {
-    padding: 1rem;
+    padding: 0.9rem;
+    gap: 0.75rem;
   }
 
   .stat-value {

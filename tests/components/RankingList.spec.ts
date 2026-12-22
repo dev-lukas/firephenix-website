@@ -70,8 +70,8 @@ describe('RankingList.vue', () => {
     expect(podiumNames).toEqual(['Blaze', 'Ember', 'Ash']); // second, first, third DOM order
     expect(wrapper.get('.podium-spot.first .player-name').text()).toBe('Ember');
 
-    // Remaining players land in the table, ranked from 4 upwards.
-    const rows = wrapper.findAll('.table-row.desktop-only');
+    // Remaining players follow below the podium, ranked from 4 upwards.
+    const rows = wrapper.findAll('.contender');
     expect(rows).toHaveLength(2);
     expect(rows[0].get('.rank').text()).toBe('4');
     expect(rows[0].text()).toContain('Cinder');
@@ -88,7 +88,7 @@ describe('RankingList.vue', () => {
     expect(wrapper.get('.podium-spot.first .player-time').text()).toBe(
       '100 Std 0 Min'
     );
-    const rows = wrapper.findAll('.table-row.desktop-only');
+    const rows = wrapper.findAll('.contender');
     expect(rows[1].get('.time').text()).toBe('0 Std 59 Min');
   });
 
@@ -96,7 +96,7 @@ describe('RankingList.vue', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson(players)));
 
     const wrapper = await mountList(makeRouter());
-    const rows = wrapper.findAll('.table-row.desktop-only');
+    const rows = wrapper.findAll('.contender');
 
     expect(rows[0].text()).toContain('Prestige V'); // level 25 -> 25 - 20 = V
     expect(rows[1].text()).toContain('Level 3');
@@ -124,7 +124,7 @@ describe('RankingList.vue', () => {
     const pushSpy = vi.spyOn(router, 'push');
 
     const wrapper = await mountList(router);
-    await wrapper.findAll('.table-row.desktop-only')[0].trigger('click');
+    await wrapper.findAll('.contender')[0].trigger('click');
 
     expect(pushSpy).toHaveBeenCalledWith('/ranking/player-14');
   });
@@ -143,7 +143,7 @@ describe('RankingList.vue', () => {
     const wrapper = await mountList(makeRouter());
 
     expect(wrapper.findAll('.podium-spot')).toHaveLength(0);
-    expect(wrapper.findAll('.table-row.desktop-only')).toHaveLength(0);
+    expect(wrapper.findAll('.contender')).toHaveLength(0);
     expect(consoleSpy).toHaveBeenCalled();
   });
 
@@ -157,7 +157,7 @@ describe('RankingList.vue', () => {
     const wrapper = await mountList(makeRouter());
 
     expect(wrapper.findAll('.podium-spot')).toHaveLength(0);
-    expect(wrapper.findAll('.table-row.desktop-only')).toHaveLength(0);
+    expect(wrapper.findAll('.contender')).toHaveLength(0);
     expect(consoleSpy).toHaveBeenCalled();
 
     // The period switcher stays usable after a failure.

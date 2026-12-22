@@ -28,7 +28,7 @@
           </div>
         </div>
         <div class="time-remaining">
-          <i class="fas fa-crown"></i>
+          <font-awesome-icon :icon="['fas', 'crown']" />
           <span>Maximales Level erreicht</span>
         </div>
       </template>
@@ -39,7 +39,7 @@
           </div>
         </div>
         <div class="time-remaining">
-          <i class="fas fa-clock"></i>
+          <font-awesome-icon :icon="['fas', 'clock']" />
           <span>Noch {{ formatTime(timeToNextLevel) }} bis zum nächsten Level</span>
         </div>
       </template>
@@ -71,7 +71,7 @@
           </div>
         </div>
          <div class="time-remaining">
-          <i class="fas fa-trophy"></i>
+          <font-awesome-icon :icon="['fas', 'trophy']" />
           <span>Höchste Division erreicht</span>
         </div>
       </template>
@@ -82,7 +82,7 @@
           </div>
         </div>
         <div class="time-remaining">
-          <i class="fas fa-clock"></i>
+          <font-awesome-icon :icon="['fas', 'clock']" />
           <span>Noch {{ formatTime(timeToNextDivision) }} bis zur nächsten Division</span>
         </div>
       </template>
@@ -212,7 +212,7 @@ const getLevelImg = (level) => new URL(`../../assets/images/level/${level}.webp`
 .level-progress {
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
   margin-bottom: 2rem;
   display: flex;

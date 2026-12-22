@@ -2,7 +2,7 @@
 <template>
   <div class="achievements-container">
     <h3 class="achievements-header">
-      {{ unlockedCount }}/{{ totalAchievements }} Achievements
+      Achievements <span>{{ unlockedCount }} von {{ totalAchievements }}</span>
     </h3>
 
     <div v-if="loading" class="loading-state">
@@ -467,7 +467,7 @@ const unlockedCount = computed(() => {
 <style scoped>
 .achievements-container {
   background: var(--clr-surface);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
   border: 1px solid var(--clr-border);
   margin-top: 2rem;
@@ -477,21 +477,24 @@ const unlockedCount = computed(() => {
 
 .achievements-header {
   color: var(--clr-text-primary);
-  font-size: 1.2rem;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--clr-border);
+  font-size: 1.15rem;
+}
+
+.achievements-header span {
+  margin-left: 0.5rem;
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+  font-weight: 400;
 }
 
 .achievements-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  margin: 1rem auto;
+  margin-top: 1rem;
   gap: 1.5rem;
   justify-items: center;
   position: relative;
-  padding: 1rem 0;
+  padding-top: 0.5rem;
 }
 
 .achievement-item {

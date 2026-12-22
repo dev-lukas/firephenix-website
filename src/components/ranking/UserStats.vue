@@ -4,28 +4,28 @@
     <div class="stat-card">
       <font-awesome-icon :icon="['fas', 'users']" />
       <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_users }}</span>
+        <span class="stat-value">{{ animatedStats.total_users.toLocaleString('de-DE') }}</span>
         <span class="stat-label">Nutzer</span>
       </div>
     </div>
     <div class="stat-card">
       <font-awesome-icon :icon="['fas', 'signal']" />
       <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.online_users }}</span>
+        <span class="stat-value">{{ animatedStats.online_users.toLocaleString('de-DE') }}</span>
         <span class="stat-label">Online</span>
       </div>
     </div>
     <div class="stat-card">
       <font-awesome-icon :icon="['fas', 'clock']" />
       <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_time }}</span>
+        <span class="stat-value">{{ animatedStats.total_time.toLocaleString('de-DE') }}</span>
         <span class="stat-label">Spielstunden</span>
       </div>
     </div>
     <div class="stat-card">
       <font-awesome-icon :icon="['fas', 'sign-in-alt']" />
       <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_logins }}</span>
+        <span class="stat-value">{{ animatedStats.total_logins.toLocaleString('de-DE') }}</span>
         <span class="stat-label">Logins</span>
       </div>
     </div>
@@ -40,7 +40,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted } from 'vue';
 
 const stats = ref({
   total_users: 0,
@@ -90,10 +90,6 @@ const fetchStats = async () => {
   }
 };
 
-const formatMinutes = (minutes) => {
-  return Math.round(minutes / 60);
-};
-
 const formatDay = (dayIndex) => {
   const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 
     'Donnerstag', 'Freitag', 'Samstag'];
@@ -108,59 +104,72 @@ onMounted(() => {
 <style scoped>
 .user-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2rem;
-  margin-bottom: 2rem;
-  justify-content: center;
-}
-
-@media (max-width: 1024px) {
-  .user-stats {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .user-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 480px) {
-  .user-stats {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--clr-line);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
 .stat-card {
-  background: var(--clr-surface);
-  border-radius: 15px;
-  padding: 1.5rem 2.5rem;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  z-index: 1;
-  border: 1px solid var(--clr-primary-transparent);
+  gap: 1rem;
+  padding: 1.35rem 1.25rem;
+  background: var(--clr-surface);
 }
 
 .stat-card svg {
-  font-size: 2.5rem;
+  flex: 0 0 26px;
   color: var(--clr-primary);
+  font-size: 1.4rem;
 }
 
 .stat-info {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .stat-value {
   color: var(--clr-text-primary);
-  font-size: 1.8rem;
-  font-weight: bold;
+  font-size: 1.45rem;
+  font-weight: 700;
 }
 
 .stat-label {
-  color: var(--clr-text-secondary);
-  font-size: 1rem;
+  color: var(--clr-muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 1100px) {
+  .user-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .stat-card {
+    grid-column: span 2;
+  }
+
+  .stat-card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 600px) {
+  .stat-card,
+  .stat-card:nth-child(n + 4) {
+    grid-column: span 3;
+    padding: 1rem;
+  }
+
+  .stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .stat-value {
+    font-size: 1.2rem;
+  }
 }
 </style>

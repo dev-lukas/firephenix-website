@@ -1,497 +1,204 @@
-<!-- components/profile/ChannelCreation.vue -->
 <template>
-  <div class="settings-section-container">
-    <h2 class="section-title">Channel Erstellung</h2>
-    <p class="section-subtext">
-      Erstelle deinen eigenen permanenten Voice Channel auf Discord oder TeamSpeak.
-      Du musst Prestige I erreicht haben und den entsprechenden Account verknüpft haben.
-    </p>
+  <div class="settings-card">
+    <SettingsRow
+      v-if="level < REQUIRED_LEVEL"
+      title="Ab Prestige I verfügbar"
+      :description="`Du bist Level ${level} von 20. Danach kommt Prestige I.`"
+      dimmed
+    >
+      <template #icon><font-awesome-icon :icon="faLock" /></template>
+      <div class="level-bar" aria-hidden="true">
+        <span :style="{ width: `${(level / REQUIRED_LEVEL) * 100}%` }"></span>
+      </div>
+    </SettingsRow>
 
-    <div class="settings-list">
-      <!-- Level Lock Section -->
-      <div
-        v-if="(userData?.level ?? 0) < 21"
-        class="setting-item locked-item"
+    <template v-else>
+      <SettingsRow
+        v-for="platform in platforms"
+        :key="platform.id"
+        :title="platform.name"
+        :image="platform.image"
+        :description="describe(platform)"
+        :expanded="confirming === platform.id"
+        :dimmed="!platform.linked"
       >
-        <div class="item-info">
-          <font-awesome-icon :icon="faLock" class="item-icon locked-icon" />
-          <h3>Gesperrt</h3>
-        </div>
-        <div class="item-control locked-control">
-          <img
-            :src="level21Img"
-            alt="Prestige I"
-            class="level-lock-icon"
-          />
-          <p class="locked-message">
-            Erreiche Prestige I um eigene permanente Channel zu erstellen.
-          </p>
-        </div>
-      </div>
+        <span v-if="platform.upgraded" class="apex">
+          <font-awesome-icon :icon="faCrown" /> Apex
+        </span>
+        <BaseButton
+          v-else-if="platform.linked && (!platform.created || canUpgrade)"
+          :variant="confirming === platform.id ? 'secondary' : 'primary'"
+          size="small"
+          :disabled="busy"
+          @click="toggleConfirm(platform.id)"
+        >
+          <template v-if="confirming === platform.id">Abbrechen</template>
+          <template v-else>{{ platform.created ? 'Apex Upgrade' : 'Erstellen' }}</template>
+        </BaseButton>
 
-      <!-- Channel Creation Sections -->
-      <template v-else>
-        <!-- Discord Channel -->
-        <div class="setting-item">
-          <div class="item-info">
-            <img :src="discordImg" alt="Discord" class="platform-logo-small"/>
-            <h3>Discord Channel</h3>
-          </div>
-          <div class="item-control">
-            <div v-if="!userData?.discord_id" class="channel-warning">
-              <font-awesome-icon :icon="faExclamationTriangle" /> Account nicht verbunden
-            </div>
-            <div v-else-if="userData?.discord_channel" class="channel-status">
-              <font-awesome-icon :icon="faCheckCircle" /> Channel erstellt
-              <BaseButton
-                v-if="userData?.apex_rank || userData?.apex_division"
-                variant="primary"
-                size="small"
-                class="upgrade-button"
-                :disabled="userData?.discord_upgraded"
-                @click="upgradeChannel('discord')"
-              >
-                <font-awesome-icon :icon="faStar" /> Apex Upgrade
-              </BaseButton>
-              <BaseButton
-                v-else
-                variant="primary"
-                size="small"
-                disabled
-                class="upgrade-button-disabled"
-              >
-                <font-awesome-icon :icon="faStar" /> Apex Upgrade
-              </BaseButton>
-              <div v-if="userData?.discord_upgraded" class="channel-upgraded">
-                <font-awesome-icon :icon="faCrown" /> Apex Upgradet
-              </div>
-            </div>
-            <BaseButton
-              v-else
-              variant="primary"
-              size="small"
-              @click="createChannel('discord')"
-            >
-              <font-awesome-icon :icon="faPlus" /> Erstellen
+        <template #details>
+          <div class="confirm">
+            <p>
+              {{
+                platform.created
+                  ? 'Dein Channel bekommt die beste Position auf dem Server.'
+                  : `Du bekommst einen permanenten Channel, der mit deinem ${platform.name} Account verknüpft ist.`
+              }}
+            </p>
+            <BaseButton variant="primary" size="small" :disabled="busy" @click="submit(platform)">
+              <template v-if="busy">Einen Moment</template>
+              <template v-else>{{ platform.created ? 'Jetzt upgraden' : 'Channel erstellen' }}</template>
             </BaseButton>
           </div>
-        </div>
-
-        <!-- TeamSpeak Channel -->
-        <div class="setting-item">
-          <div class="item-info">
-            <img :src="teamspeakImg" alt="TeamSpeak" class="platform-logo-small"/>
-            <h3>TeamSpeak Channel</h3>
-          </div>
-          <div class="item-control">
-            <div v-if="!userData?.teamspeak_id" class="channel-warning">
-               <font-awesome-icon :icon="faExclamationTriangle" /> Account nicht verbunden
-            </div>
-            <div v-else-if="userData?.teamspeak_channel" class="channel-status">
-              <font-awesome-icon :icon="faCheckCircle" /> Channel erstellt
-              <BaseButton
-                v-if="userData?.apex_rank || userData?.apex_division"
-                variant="primary"
-                size="small"
-                class="upgrade-button"
-                :disabled="userData?.teamspeak_upgraded"
-                @click="upgradeChannel('teamspeak')"
-              >
-                <font-awesome-icon :icon="faStar" /> Apex Upgrade
-              </BaseButton>
-              <BaseButton
-                v-else
-                variant="primary"
-                size="small"
-                disabled
-                class="upgrade-button-disabled"
-              >
-                <font-awesome-icon :icon="faStar" /> Apex Upgrade
-              </BaseButton>
-              <div v-if="userData?.teamspeak_upgraded" class="channel-upgraded">
-                <font-awesome-icon :icon="faCrown" /> Apex Upgraded
-              </div>
-            </div>
-            <BaseButton
-              v-else
-              variant="primary"
-              size="small"
-              @click="createChannel('teamspeak')"
-            >
-               <font-awesome-icon :icon="faPlus" /> Erstellen
-            </BaseButton>
-          </div>
-        </div>
-      </template>
-    </div>
-
-    <!-- Creation Modal -->
-    <base-modal v-model="showCreationModal">
-      <template #title>
-        {{ currentPlatform === 'discord' ? 'Discord' : 'TeamSpeak' }} Channel
-        erstellen
-      </template>
-
-      <div class="creation-modal-content">
-        <div v-if="loading" class="loading-message">
-          <div class="spinner"></div>
-          <p>Dein Channel wird erstellt...</p>
-        </div>
-        <div v-else>
-          <p>
-            Möchtest du wirklich einen permanenten
-            {{ currentPlatform === 'discord' ? 'Discord' : 'TeamSpeak' }} Channel
-            erstellen?
-          </p>
-          <p class="info-text">
-            <font-awesome-icon :icon="faInfoCircle" />
-            Der Channel wird automatisch mit deinem Account verknüpft.
-          </p>
-        </div>
-      </div>
-
-      <template #footer>
-        <base-button v-if="!loading" variant="secondary" @click="closeModal">
-          Abbrechen
-        </base-button>
-        <base-button v-if="!loading" variant="primary" glow @click="confirmChannelCreation">
-          Erstellen
-        </base-button>
-      </template>
-    </base-modal>
-
-    <!-- Upgrade Modal -->
-    <base-modal v-model="showUpgradeModal">
-      <template #title>
-        {{ currentPlatform === 'discord' ? 'Discord' : 'TeamSpeak' }} Channel
-        Apex Upgrade
-      </template>
-
-      <div class="creation-modal-content">
-        <div v-if="loading" class="loading-message">
-          <div class="spinner"></div>
-          <p>Dein Channel wird auf Apex upgradet...</p>
-        </div>
-        <div v-else>
-          <p>
-            Möchtest du wirklich deinen
-            {{ currentPlatform === 'discord' ? 'Discord' : 'TeamSpeak' }} Channel
-            auf Apex upgraden?
-          </p>
-          <p class="info-text">
-            <font-awesome-icon :icon="faInfoCircle" />
-            Das Apex Upgrade gewährt dir die beste Position auf den Servern für deinen Channel.
-          </p>
-        </div>
-      </div>
-
-      <template #footer>
-        <base-button v-if="!loading" variant="secondary" @click="closeModal">
-          Abbrechen
-        </base-button>
-        <base-button v-if="!loading" variant="primary" glow @click="confirmChannelUpgrade">
-          Upgraden
-        </base-button>
-      </template>
-    </base-modal>
+          <p v-if="error" class="confirm-error" role="alert">{{ error }}</p>
+        </template>
+      </SettingsRow>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { faCrown, faLock } from '@fortawesome/free-solid-svg-icons';
 import type { UserProfile } from '../../types/user';
 import BaseButton from '../base/BaseButton.vue';
-import BaseModal from '../base/BaseModal.vue';
-import { useAuthStore } from '../../services/auth';
-import { 
-  faLock, 
-  faInfoCircle,
-  faPlus,
-  faCheckCircle,
-  faExclamationTriangle,
-  faStar,
-  faCrown
-} from '@fortawesome/free-solid-svg-icons';
+import SettingsRow from './SettingsRow.vue';
+import { sendProfileRequest } from '../../services/profileApi';
+import { useToast } from '../../composables/useToast';
+import discordImg from '../../assets/images/other/discord.webp';
+import teamspeakImg from '../../assets/images/other/teamspeak.webp';
 
-const authStore = useAuthStore();
+const REQUIRED_LEVEL = 21;
 
-const level21Img = computed(() => new URL('../../assets/images/level/21.webp', import.meta.url).href);
-const discordImg = computed(() => new URL('../../assets/images/other/discord.webp', import.meta.url).href);
-const teamspeakImg = computed(() => new URL('../../assets/images/other/teamspeak.webp', import.meta.url).href);
-
-interface Props {
-  userData: UserProfile | null;
+interface PlatformRow {
+  id: 'discord' | 'teamspeak';
+  name: string;
+  image: string;
+  linked: boolean;
+  created: boolean;
+  upgraded: boolean;
 }
 
-const { userData } = defineProps<Props>();
-const emit = defineEmits<{
-  (e: 'channel-created'): void;
-}>();
+const props = defineProps<{ userData: UserProfile | null }>();
+const emit = defineEmits<{ (e: 'channel-created'): void }>();
+const { showToast } = useToast();
 
-const showCreationModal = ref(false);
-const showUpgradeModal = ref(false);
-const currentPlatform = ref<'discord' | 'teamspeak' | null>(null);
-const loading = ref(false);
+const level = computed(() => props.userData?.level ?? 0);
+const canUpgrade = computed(
+  () => !!(props.userData?.apex_rank || props.userData?.apex_division)
+);
 
-const createChannel = (platform: 'discord' | 'teamspeak') => {
-  currentPlatform.value = platform;
-  showCreationModal.value = true;
+const platforms = computed<PlatformRow[]>(() => [
+  {
+    id: 'discord',
+    name: 'Discord',
+    image: discordImg,
+    linked: !!props.userData?.discord_id,
+    created: !!props.userData?.discord_channel,
+    upgraded: !!props.userData?.discord_upgraded,
+  },
+  {
+    id: 'teamspeak',
+    name: 'TeamSpeak',
+    image: teamspeakImg,
+    linked: !!props.userData?.teamspeak_id,
+    created: !!props.userData?.teamspeak_channel,
+    upgraded: !!props.userData?.teamspeak_upgraded,
+  },
+]);
+
+const describe = (platform: PlatformRow) => {
+  if (!platform.linked) return `Verbinde zuerst deinen ${platform.name} Account.`;
+  if (platform.upgraded) return 'Dein Channel steht ganz oben auf dem Server.';
+  if (!platform.created) return 'Noch kein eigener Channel.';
+  return canUpgrade.value
+    ? 'Dein Channel ist bereit für das Apex Upgrade.'
+    : 'Dein Channel ist erstellt. Apex gibt es ab Prestige V oder als Platz 1 einer Season.';
 };
 
-const confirmChannelCreation = async () => {
-  loading.value = true;
-  try {
-    const response = await fetch('/api/user/profile/channel', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...authStore.csrfHeaders(),
-      },
-      body: JSON.stringify({ platform: currentPlatform.value }),
-    });
+const confirming = ref<PlatformRow['id'] | null>(null);
+const busy = ref(false);
+const error = ref('');
 
-    if (response.ok) {
-      emit('channel-created');
-      closeModal();
-    }
-  } catch (error) {
-    console.error('Channel creation failed:', error);
-  } finally {
-    loading.value = false;
+const toggleConfirm = (id: PlatformRow['id']) => {
+  confirming.value = confirming.value === id ? null : id;
+  error.value = '';
+};
+
+const submit = async (platform: PlatformRow) => {
+  if (busy.value) return;
+  const upgrading = platform.created;
+  busy.value = true;
+  error.value = '';
+  const result = await sendProfileRequest(
+    upgrading ? 'channel/apex' : 'channel',
+    { platform: platform.id },
+    upgrading
+      ? 'Das Upgrade hat nicht geklappt. Bitte versuche es später erneut.'
+      : 'Der Channel konnte nicht erstellt werden. Bitte versuche es später erneut.'
+  );
+  busy.value = false;
+  if (!result.ok) {
+    error.value = result.message;
+    return;
   }
-};
-
-const upgradeChannel = (platform: 'discord' | 'teamspeak') => {
-  currentPlatform.value = platform;
-  showUpgradeModal.value = true;
-};
-
-const confirmChannelUpgrade = async () => {
-  loading.value = true;
-  try {
-    const response = await fetch('/api/user/profile/channel/apex', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...authStore.csrfHeaders(),
-      },
-      body: JSON.stringify({ platform: currentPlatform.value }),
-    });
-
-    if (response.ok) {
-      emit('channel-created');
-      closeModal();
-    }
-  } catch (error) {
-    console.error('Channel apex upgrade failed:', error);
-  } finally {
-    loading.value = false;
-  }
-};
-
-const closeModal = () => {
-  showCreationModal.value = false;
-  showUpgradeModal.value = false;
-  currentPlatform.value = null;
+  confirming.value = null;
+  showToast(
+    upgrading
+      ? `Dein ${platform.name} Channel ist jetzt Apex.`
+      : `Dein ${platform.name} Channel ist da.`
+  );
+  emit('channel-created');
 };
 </script>
 
 <style scoped>
-.settings-section-container {
-  width: 100%;
-  margin-bottom: 3rem;
-  color: var(--clr-text-primary);
+.level-bar {
+  width: 140px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--clr-surface-3);
+  overflow: hidden;
 }
 
-.section-title {
-  font-size: 1.8rem;
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--clr-border);
-  color: var(--clr-text-primary);
+.level-bar span {
+  display: block;
+  height: 100%;
+  background: var(--clr-primary);
 }
 
-.section-subtext {
-  color: var(--clr-text-secondary);
-  margin-bottom: 1.5rem;
-  font-size: 0.95rem;
+@media (max-width: 600px) {
+  .level-bar {
+    display: none;
+  }
 }
 
-.settings-list {
+.apex {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--clr-primary-light);
+  font-weight: 600;
 }
 
-.setting-item {
+.confirm {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.5rem;
-  background-color: var(--clr-surface-2);
-  border: 1px solid var(--clr-border);
-  border-radius: 10px;
-  transition: background-color 0.2s ease;
+  flex-wrap: wrap;
+  gap: 0.9rem;
 }
 
-.setting-item:hover {
-  background-color: var(--clr-surface-3);
+.confirm p {
+  max-width: 52ch;
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+  line-height: 1.5;
 }
 
-.locked-item {
-  background-color: var(--clr-surface-2);
-}
-
-.locked-item:hover {
-  background-color: var(--clr-surface-2);
-}
-
-.item-info {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.item-info h3 {
-  font-size: 1.1rem;
-  font-weight: 500;
-  margin: 0;
-  color: var(--clr-text-primary);
-}
-
-.platform-logo-small {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-}
-
-.item-control {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.item-icon.locked-icon {
-  color: var(--clr-text-secondary);
-  font-size: 1.3rem;
-}
-
-.locked-control {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.level-lock-icon {
-  width: 32px;
-  height: 32px;
-}
-
-.locked-message {
-  color: var(--clr-text-secondary);
-  font-size: 0.95rem;
-  font-weight: 500;
-  margin: 0;
-}
-
-.channel-warning {
-  color: var(--clr-warning);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-}
-
-.channel-status {
-  color: var(--clr-success);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-}
-
-.channel-upgraded {
-  color: var(--clr-accent);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-}
-
-.item-control .base-button {
-   padding: 0.5rem 1rem;
-   font-size: 0.9rem;
-}
-
-.upgrade-button {
-  background-color: var(--clr-accent);
-  color: var(--clr-text-primary);
-  margin-left: 1rem;
-}
-
-.upgrade-button-disabled {
-  background-color: var(--clr-surface);
-  color: var(--clr-text-secondary);
-  margin-left: 1rem;
-}
-
-@media (max-width: 768px) {
-  .setting-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.8rem;
-  }
-  .item-control {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .locked-control {
-    width: 100%;
-    justify-content: flex-start;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--clr-border);
-    margin-top: 0.8rem;
-  }
-}
-
-/* Modal styles */
-.creation-modal-content {
-  text-align: center;
-  padding: 1rem 0;
-}
-
-.info-text {
-  margin-top: 1rem;
-  color: var(--clr-text-secondary);
-  font-size: 0.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.loading-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 1rem;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid var(--clr-border);
-  border-radius: 50%;
-  border-top-color: var(--clr-primary);
-  animation: spin 1s ease-in-out infinite;
-  margin-bottom: 1rem;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+.confirm-error {
+  margin-top: 0.7rem;
+  color: var(--clr-danger);
+  font-size: 0.92rem;
 }
 </style>

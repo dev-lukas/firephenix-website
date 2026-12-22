@@ -1,12 +1,12 @@
 <template>
   <div class="error-container">
     <div class="error-icon">
-      <i class="fas fa-exclamation-circle"></i>
+      <font-awesome-icon :icon="['fas', 'exclamation-circle']" />
     </div>
     <h3 class="error-title">Ein Fehler ist aufgetreten</h3>
     <p class="error-message">{{ error }}</p>
     <BaseButton variant="primary" @click="$emit('retry')">
-      <i class="fas fa-sync"></i>
+      <font-awesome-icon :icon="['fas', 'sync']" />
       Erneut versuchen
     </BaseButton>
   </div>
