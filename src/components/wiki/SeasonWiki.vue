@@ -1,66 +1,67 @@
 <template>
   <div>
-    <div class="overview">
-      <div>
-        <p>
-          Da das FirePhenix Rangsystem ein kumulatives System ist, ist es oft neueren Spielern nicht möglich, mit den alten Spielern mitzuhalten.
-          Daher wurde ein jährliches Season-System eingeführt, das es auch neuen Spielern ermöglicht, Erfolge zu feiern und die Spitze einer Rangliste
-          zu erreichen.
-        </p>
-        <p>
-          Das Season-System funktioniert fast identisch mit dem normalen Rangsystem, jedoch mit einigen wichtigen Unterschieden: Zum einen wird jährlich sämtlicher
-          Fortschritt zurückgesetzt. Des Weiteren erhältst du die Rangbelohnungen nicht sofort, sondern erst am Ende der Season, wenn du den Rang zum Reset halten konntest.
-          Außerdem wird die oberste Division nicht von einer bestimmten Zeit begrenzt, sondern von einer bestimmten Anzahl an Plätzen. Nur die besten zehn Spieler
-          jeder Season erhalten den Rang "Phönix".
-        </p>
-        <p>
-          Der letzte wichtige Unterschied ist die Art der Belohnungen. Während du im normalen Rangsystem Belohnungen wie TeamSpeak und Discord Rechte erhältst, erhältst du im Season-System
-          ausschließlich kosmetische Belohnungen.
-        </p>
-      </div>
-      <div>
-        <RankLadder :steps="steps" first-column="Division" label="Alle Divisionen mit Zeit und Belohnung" />
-        <p class="footnote">* Nur für den besten Spieler der Season.</p>
-      </div>
-    </div>
+    <p>
+      Da das FirePhenix Rangsystem ein kumulatives System ist, ist es oft neueren Spielern nicht möglich, mit den alten
+      Spielern mitzuhalten. Daher wurde ein jährliches Season-System eingeführt, das es auch neuen Spielern ermöglicht,
+      Erfolge zu feiern und die Spitze einer Rangliste zu erreichen.
+    </p>
 
-    <h2>Belohnungen</h2>
-    <div class="rewards">
-      <section class="reward">
-        <h3>Profil-Rahmen</h3>
-        <p>
-          Je nach Rang erhältst du einen speziellen Glanzeffekt für dein Profilbild, welcher jedem Spieler, der dein Profil besucht, zeigt,
-          wie hoch du in der letzten Season abgeschlossen hast.
-        </p>
-        <ul class="frames">
-          <li v-for="rank in RANKS" :key="rank.id" :style="{ '--rank-color': rank.color }">
-            <span><img loading="lazy" :src="rank.image" alt="" /></span>
-            {{ rank.name }}
-          </li>
+    <h2>Das ist anders als im normalen Rangsystem</h2>
+    <ul class="differences">
+      <li v-for="difference in DIFFERENCES" :key="difference.title">
+        <h3>{{ difference.title }}</h3>
+        <p>{{ difference.text }}</p>
+      </li>
+    </ul>
+
+    <h2>Ränge und Belohnungen</h2>
+    <ol class="divisions">
+      <li v-for="division in divisions" :key="division.rank.id" :style="{ '--rank-color': division.rank.color }">
+        <span class="frame"><img loading="lazy" :src="division.rank.image" alt="" /></span>
+        <h3>{{ division.rank.name }}</h3>
+        <p class="time">{{ division.time }}</p>
+        <ul>
+          <li v-for="reward in division.rewards" :key="reward">{{ reward }}</li>
         </ul>
+      </li>
+    </ol>
+    <p class="footnote">* Nur für den besten Spieler der Season.</p>
+
+    <h2>TTT Skins der {{ collection.title }}</h2>
+    <p>
+      Wenn du mindestens Silber erreichst, erhältst du einen TTT-Skin. Mit jedem höheren Rang kommt ein weiterer dazu.
+      Abholen kannst du sie in deinem <router-link to="/profile#cosmetics">Profil unter Kosmetik</router-link>.
+    </p>
+    <ul class="skins">
+      <li v-for="skin in collection.skins" :key="skin.key">
+        <img loading="lazy" width="800" height="800" :src="skin.image" :alt="`TTT Skin für ${skin.rank.name}`" />
+        <span><img :src="skin.rank.image" alt="" />{{ skin.rank.name }}</span>
+      </li>
+    </ul>
+    <p class="footnote">
+      Das ist nur eine Abbildung der TTT Skins, die Ingame-Version kann etwas vom Artwork abweichen. Du kannst die Skins
+      jederzeit im Ingame Skinshop betrachten.
+    </p>
+
+    <div class="extras">
+      <section>
+        <h2>Profil-Rahmen</h2>
+        <p>
+          Je nach Rang erhältst du einen speziellen Glanzeffekt für dein Profilbild, welcher jedem Spieler, der dein
+          Profil besucht, zeigt, wie hoch du in der letzten Season abgeschlossen hast. Die Farben siehst du oben bei den
+          Rängen.
+        </p>
       </section>
-      <section class="reward apex">
-        <img loading="lazy" :src="apexImage" alt="" />
-        <div>
-          <h3>Apex Channel</h3>
-          <p>
-            Solltest du als Bester eine Season abschließen, erhältst du zusätzlich, was sonst nur Prestige V Spielern vorbehalten ist:
-            Du kannst deinen Channel zu einem Apex Channel aufwerten. Dies ist ein permanenter Channel, welcher an der höchsten Stelle des
-            Discord und TeamSpeak Servers thront. Zeige allen Spielern, dass du zum Apex gehörst!
-          </p>
-          <p class="footnote">
-            Dies ist nur ein Upgrade für deinen permanenten Channel. Du musst trotzdem Prestige I erreichen.
-          </p>
-        </div>
-      </section>
-      <section class="reward skins">
-        <h3>TTT Skins</h3>
-        <p>Zusätzlich erhältst du, wenn du mindestens Silber erreicht hast, einen oder mehrere TTT-Skins.</p>
-        <img loading="lazy" width="1448" height="1086" :src="showcase" alt="TTT Skins der Season 2" class="showcase" />
+      <section>
+        <h2><img loading="lazy" :src="apexImage" alt="" />Apex Channel</h2>
+        <p>
+          Solltest du als Bester eine Season abschließen, erhältst du zusätzlich, was sonst nur Prestige V Spielern
+          vorbehalten ist: Du kannst deinen Channel zu einem Apex Channel aufwerten. Dies ist ein permanenter Channel,
+          welcher an der höchsten Stelle des Discord und TeamSpeak Servers thront. Zeige allen Spielern, dass du zum
+          Apex gehörst!
+        </p>
         <p class="footnote">
-          Das ist nur eine Abbildung der TTT Skins, die Ingame-Version kann etwas vom Artwork abweichen.
-          Du kannst die Skins jederzeit im Ingame Skinshop betrachten. Abholen kannst du sie in deinem
-          <router-link to="/profile#cosmetics">Profil unter Kosmetik</router-link>.
+          Dies ist nur ein Upgrade für deinen permanenten Channel. Du musst trotzdem Prestige I erreichen.
         </p>
       </section>
     </div>
@@ -68,10 +69,24 @@
 </template>
 
 <script setup lang="ts">
-import RankLadder, { type LadderStep } from './RankLadder.vue';
-import { RANKS } from '../../services/cosmetics';
 import apexImage from '../../assets/images/achievements/apex.webp';
-import showcase from '../../assets/images/games/ttt_rewards/season-2/showcase.webp';
+import { RANKS, SEASONS, getCurrentSeason } from '../../services/cosmetics';
+
+const DIFFERENCES = [
+  { title: 'Jedes Jahr von vorn', text: 'Am Ende einer Season wird sämtlicher Fortschritt zurückgesetzt.' },
+  {
+    title: 'Belohnung am Ende',
+    text: 'Du erhältst sie nicht sofort, sondern erst, wenn du den Rang bis zum Reset halten konntest.',
+  },
+  {
+    title: 'Nur zehn Phönixe',
+    text: 'Für den obersten Rang zählt keine feste Zeit. Ihn erhalten nur die besten zehn Spieler.',
+  },
+  {
+    title: 'Rein kosmetisch',
+    text: 'Rechte auf TeamSpeak und Discord gibt es nur im normalen Rangsystem.',
+  },
+];
 
 const TIMES = [
   '0 Stunden',
@@ -82,37 +97,101 @@ const TIMES = [
   'Top 10 in Diamant',
 ];
 
-const rewardsFor = (division: number): LadderStep['rewards'] => [
-  { text: 'Profil-Rahmen' },
-  ...(division >= 2 ? [{ text: 'TTT Skin' }] : []),
-  ...(division >= 3 ? [{ text: 'Errungenschaft' }] : []),
-  ...(division >= 6 ? [{ text: 'Apex Channel Upgrade *' }] : []),
-];
-
-const steps: LadderStep[] = RANKS.map((rank, index) => ({
-  name: rank.name,
-  image: rank.image,
+const divisions = RANKS.map((rank, index) => ({
+  rank,
   time: TIMES[index],
-  rewards: rewardsFor(rank.id),
+  rewards: [
+    'Profil-Rahmen',
+    ...(rank.id >= 2 ? ['TTT Skin'] : []),
+    ...(rank.id >= 3 ? ['Errungenschaft'] : []),
+    ...(rank.id >= 6 ? ['Apex Channel Upgrade *'] : []),
+  ],
 }));
+
+const collection = SEASONS.find(({ season }) => season === getCurrentSeason()) ?? SEASONS[0];
 </script>
 
 <style scoped>
-.overview,
-.rewards {
+ol,
+ul {
+  list-style: none;
+}
+
+h2 {
+  margin-top: 2.75rem;
+}
+
+.differences,
+.divisions,
+.skins,
+.extras {
   display: grid;
   gap: 1.25rem;
 }
 
-.reward {
-  padding: 1.5rem;
+.differences {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.differences li {
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--clr-border-strong);
+}
+
+.differences h3,
+.divisions h3 {
+  margin: 0;
+}
+
+.differences p {
+  margin: 0.25rem 0 0;
+}
+
+.divisions {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
   border-radius: 16px;
 }
 
-.reward h3 {
-  margin-top: 0;
+.divisions > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.75rem 0.75rem 1.5rem;
+  text-align: center;
+}
+
+.divisions > li + li {
+  border-left: 1px solid var(--clr-line);
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 1rem;
+  border: 1px solid color-mix(in srgb, var(--rank-color) 60%, transparent);
+  border-radius: 18px;
+  background: var(--clr-surface-2);
+  box-shadow: 0 0 22px -5px var(--rank-color);
+}
+
+.frame img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.divisions .time {
+  margin: 0 0 0.7rem;
+  color: var(--clr-muted);
+}
+
+.divisions ul {
+  color: var(--clr-text-primary);
 }
 
 .footnote {
@@ -121,91 +200,125 @@ const steps: LadderStep[] = RANKS.map((rank, index) => ({
   font-size: 0.9rem;
 }
 
-.frames {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 1.25rem 0.5rem;
-  margin-top: 1.5rem;
-  list-style: none;
+.skins {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.frames li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
-}
-
-.frames span {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  border: 1px solid color-mix(in srgb, var(--rank-color) 60%, transparent);
+.skins li {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
   border-radius: 16px;
-  background: var(--clr-surface-2);
-  box-shadow: 0 0 22px -5px var(--rank-color);
+  overflow: hidden;
 }
 
-.frames img {
-  width: 58px;
-  height: 58px;
-  object-fit: contain;
-}
-
-.showcase {
+/* The figures are slim and centred, so a portrait format only removes empty sides */
+.skins li > img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
 }
 
-.apex {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+.skins span {
+  display: flex;
   align-items: center;
-  gap: 1.75rem;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  color: var(--clr-text-primary);
+  font-weight: 600;
 }
 
-.apex img {
-  width: 100%;
+.skins span img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
 }
 
-@media (min-width: 1500px) {
-  .overview {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-    gap: 2.5rem;
-  }
+.extras {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 2.75rem;
+}
 
-  .rewards {
+.extras section {
+  padding: 1.5rem;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+}
+
+.extras h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+  margin: 0 0 0.6rem;
+}
+
+.extras h2 img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.extras p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1200px) {
+  .differences {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 1fr;
-    align-items: start;
   }
 
-  .skins {
-    grid-column: 2;
-    grid-row: 1 / 3;
+  .divisions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .showcase {
-    max-height: 520px;
-    object-fit: cover;
-    object-position: center 60%;
+  .divisions > li:nth-child(4) {
+    border-left: 0;
+  }
+
+  .divisions > li:nth-child(n + 4) {
+    border-top: 1px solid var(--clr-line);
+  }
+
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 600px) {
-  .reward {
-    padding: 1.1rem;
-  }
-
-  .apex {
+@media (max-width: 760px) {
+  .differences {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .apex img {
-    width: 120px;
+  .divisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .divisions > li:nth-child(n) {
+    border-left: 0;
+  }
+
+  .divisions > li:nth-child(even) {
+    border-left: 1px solid var(--clr-line);
+  }
+
+  .divisions > li:nth-child(n + 3) {
+    border-top: 1px solid var(--clr-line);
+  }
+
+  /* Swipe through the skins instead of shrinking them */
+  .skins {
+    grid-template-columns: repeat(5, 62%);
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+
+  .skins li {
+    scroll-snap-align: start;
   }
 }
 </style>
