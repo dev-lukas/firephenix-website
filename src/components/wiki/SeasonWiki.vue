@@ -31,7 +31,7 @@
               <td class="level-cell">
                 <div class="level-info">
                   <div class="level-icon-container">
-                    <img :src="getDivisionIconPath(division)" :alt="`Division ${division} Icon`" class="level-icon" />
+                    <img loading="lazy" :src="getDivisionIconPath(division)" :alt="`Division ${division} Icon`" class="level-icon" />
                   </div>
                   <span>{{ getDivisionName(division) }}</span>
                 </div>
@@ -46,7 +46,7 @@
       <div class="rewards-section">
         <div class="reward-card">
           <div class="reward-header">
-            <img :src="diamondIcon" alt="Profil-Rahmen Icon" class="reward-icon" />
+            <img loading="lazy" :src="diamondIcon" alt="Profil-Rahmen Icon" class="reward-icon" />
             <h3>Profil-Rahmen</h3>
           </div>
           <p>Je nach Rang erhältst du einen speziellen Glanzeffekt für dein Profilbild, welcher jedem Spieler der dein Profil besucht zeigt, wie hoch du in der letzten Season abgeschlossen hast:</p>
@@ -54,7 +54,7 @@
             <div v-for="division in 6" :key="division" class="glow-effect-example">
               <div class="glow-frame" :class="`division-${division}`">
                 <div class="glow-content">
-                  <img :src="getDivisionIconPath(division)" :alt="`Division ${division}`" class="glow-icon" />
+                  <img loading="lazy" :src="getDivisionIconPath(division)" :alt="`Division ${division}`" class="glow-icon" />
                 </div>
               </div>
               <span class="glow-label">{{ getDivisionName(division) }}</span>
@@ -63,7 +63,7 @@
         </div>
         <div class="reward-card">
           <div class="reward-header">
-            <img :src="tttSkinsIcon" alt="TTT Skins Icon" class="reward-icon" />
+            <img loading="lazy" :src="tttSkinsIcon" alt="TTT Skins Icon" class="reward-icon" />
             <h3>TTT Skins</h3>
           </div>
           <p>Zusätzlich erhältst du, wenn du mindestens Silber erreicht hast, einen oder mehrere TTT-Skins:</p>
@@ -71,7 +71,7 @@
             <div v-for="showcase in tttRewardShowcases" :key="showcase.season" class="ttt-rewards-showcase">
               <h4>{{ showcase.title }}</h4>
               <div class="ttt-rewards-container">
-                <img :src="showcase.image" :alt="showcase.alt" class="ttt-rewards-image" />
+                <img loading="lazy" width="1448" height="1086" :src="showcase.image" :alt="showcase.alt" class="ttt-rewards-image" />
               </div>
             </div>
           </div>
@@ -79,12 +79,12 @@
         </div>
         <div class="reward-card">
           <div class="reward-header">
-            <img :src="apexIcon" alt="Apex Channel Icon" class="reward-icon" />
+            <img loading="lazy" :src="apexIcon" alt="Apex Channel Icon" class="reward-icon" />
             <h3>Apex Channel</h3>
           </div>
           
           <p>Solltest du als bester einer Season abschließen, erhälst du zusätzlich, was sonst nur Prestige V Spielern vorenthalten ist: <br><br> Du kannst deinen Channel aufwerten zu einem Apex Channel. Dies ist ein permanenter Channel welcher an der höchsten Stelle des Discords und TeamSpeak Servers trohnt. Zeige allen Spielern, dass du zum Apex gehörst!</p>
-          <img :src="apexIcon" alt="Apex Channel Achievement" class="apex-image" />
+          <img loading="lazy" :src="apexIcon" alt="Apex Channel Achievement" class="apex-image" />
           <p class="reward-note">Bitte beachte, dass dies nur eine Upgrade für deinen permanenten Channel ist. Du musst trotzdem Prestige I erreichen.</p>
         </div>
       </div>
@@ -94,9 +94,9 @@
   <script setup>
   import { computed } from 'vue';
 
-  const diamondIcon = new URL('../../assets/images/ranks/diamond.png', import.meta.url).href;
-  const tttSkinsIcon = new URL('../../assets/images/games/phoenix-agent.png', import.meta.url).href;
-  const apexIcon = new URL('../../assets/images/achievements/apex.png', import.meta.url).href;
+  const diamondIcon = new URL('../../assets/images/ranks/diamond.webp', import.meta.url).href;
+  const tttSkinsIcon = new URL('../../assets/images/games/phoenix-agent.webp', import.meta.url).href;
+  const apexIcon = new URL('../../assets/images/achievements/apex.webp', import.meta.url).href;
 
   const TOP_DIVISION_PLAYER_AMOUNT = 10;
   const DIVISION_REQUIREMENTS_MINUTES = {
@@ -111,7 +111,7 @@
     {
       season: 2,
       title: 'Season 2',
-      image: new URL('../../assets/images/games/ttt_rewards/season-2/showcase.png', import.meta.url).href,
+      image: new URL('../../assets/images/games/ttt_rewards/season-2/showcase.webp', import.meta.url).href,
       alt: 'TTT Skins Belohnungen Season 2',
     },
   ];
@@ -145,12 +145,12 @@
 
   const divisionIconUrls = computed(() => {
     return {
-      1: new URL('../../assets/images/ranks/bronze.png', import.meta.url).href,
-      2: new URL('../../assets/images/ranks/silver.png', import.meta.url).href,
-      3: new URL('../../assets/images/ranks/gold.png', import.meta.url).href,
-      4: new URL('../../assets/images/ranks/platinum.png', import.meta.url).href,
-      5: new URL('../../assets/images/ranks/diamond.png', import.meta.url).href,
-      6: new URL('../../assets/images/ranks/phoenix.png', import.meta.url).href,
+      1: new URL('../../assets/images/ranks/bronze.webp', import.meta.url).href,
+      2: new URL('../../assets/images/ranks/silver.webp', import.meta.url).href,
+      3: new URL('../../assets/images/ranks/gold.webp', import.meta.url).href,
+      4: new URL('../../assets/images/ranks/platinum.webp', import.meta.url).href,
+      5: new URL('../../assets/images/ranks/diamond.webp', import.meta.url).href,
+      6: new URL('../../assets/images/ranks/phoenix.webp', import.meta.url).href,
     };
   });
 

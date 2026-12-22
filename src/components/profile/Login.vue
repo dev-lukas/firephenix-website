@@ -84,7 +84,7 @@ interface CookieConsent {
 
 const canLogin = ref(false);
 
-const steamLogo = new URL('../../assets/images/other/steam.png', import.meta.url).href;
+const steamLogo = new URL('../../assets/images/other/steam.webp', import.meta.url).href;
 
 const benefits: Benefit[] = [
   {

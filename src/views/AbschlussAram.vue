@@ -178,7 +178,7 @@
 
 <script setup lang="ts">
 import { reactive, onMounted } from 'vue';
-import heartsteelIcon from '../assets/images/games/heartsteel.png';
+import heartsteelIcon from '../assets/images/games/heartsteel.webp';
 
 interface SubRule {
   number: string;
@@ -399,7 +399,7 @@ const rules: Rule[] = [
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: url('../assets/images/games/freljord_bridge.png');
+  background-image: url('../assets/images/games/freljord_bridge.webp');
   background-size: cover;
   background-position: center 30%;
 }

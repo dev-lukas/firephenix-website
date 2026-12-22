@@ -50,13 +50,13 @@ defineProps({
 });
 
 const getLevelImage = (level) => {
-  return new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 };
 
 const getRankImage = (division) => {
   const ranks = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'phoenix'];
   const index = Math.min(Math.max(0, division - 1), 5);
-  return new URL(`../../assets/images/ranks/${ranks[index]}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/ranks/${ranks[index]}.webp`, import.meta.url).href;
 };
 
 const getRankName = (division) => {

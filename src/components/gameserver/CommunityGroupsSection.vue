@@ -113,12 +113,12 @@ import { ref } from 'vue';
 import BaseSection from '../base/BaseSection.vue';
 import BaseButton from '../base/BaseButton.vue';
 import BaseModal from '../base/BaseModal.vue';
-import steamCommunityImage from '../../assets/images/communities/steam.png';
-import starCitizenCommunityImage from '../../assets/images/communities/starcitizen.png';
-import gtaCommunityImage from '../../assets/images/communities/gta.png';
-import stellarisCommunityImage from '../../assets/images/communities/stellaris.png';
-import armaCommunityImage from '../../assets/images/communities/arma.png';
-import aramCommunityImage from '../../assets/images/communities/aram.png';
+import steamCommunityImage from '../../assets/images/communities/steam.webp';
+import starCitizenCommunityImage from '../../assets/images/communities/starcitizen.webp';
+import gtaCommunityImage from '../../assets/images/communities/gta.webp';
+import stellarisCommunityImage from '../../assets/images/communities/stellaris.webp';
+import armaCommunityImage from '../../assets/images/communities/arma.webp';
+import aramCommunityImage from '../../assets/images/communities/aram.webp';
 
 interface CommunityGroup {
   name: string;

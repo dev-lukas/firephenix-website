@@ -21,6 +21,7 @@
         :class="{ 'achievement-locked': achievements.logins?.achievement_level < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getLoginImg(index)"
           :alt="`Logins Level ${index + 1}`"
           class="achievement-icon"
@@ -39,6 +40,7 @@
         :class="{ 'achievement-locked': achievements.time?.achievement_level < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getTimeImg(index)"
           :alt="`Time Level ${index + 1}`"
           class="achievement-icon"
@@ -59,6 +61,7 @@
         :class="{ 'achievement-locked': achievements.heatmap?.achievement_level < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getHeatmapImg(index)"
           :alt="`Heatmap Level ${index + 1}`"
           class="achievement-icon"
@@ -77,6 +80,7 @@
         :class="{ 'achievement-locked': achievements.streak?.achievement_level < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getStreakImg(index)"
           :alt="`Streak Level ${index + 1}`"
           class="achievement-icon"
@@ -95,6 +99,7 @@
         :class="{ 'achievement-locked': achievements.division?.achievement_level < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getDivisionImg(index)"
           :alt="`Division Level ${index + 1}`"
           class="achievement-icon"
@@ -114,6 +119,7 @@
         :class="{ 'achievement-locked': getTttAchievementLevel('rounds_played') < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getTttImg('rounds_played', index)"
           :alt="`TTT Runden Level ${index + 1}`"
           class="achievement-icon"
@@ -134,6 +140,7 @@
         :class="{ 'achievement-locked': getTttAchievementLevel('rounds_won') < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getTttImg('rounds_won', index)"
           :alt="`TTT Siege Level ${index + 1}`"
           class="achievement-icon"
@@ -154,6 +161,7 @@
         :class="{ 'achievement-locked': getTttAchievementLevel('kills') < index + 1 }"
       >
         <img
+          loading="lazy"
           :src="getTttImg('kills', index)"
           :alt="`TTT Eliminierungen Level ${index + 1}`"
           class="achievement-icon"
@@ -172,6 +180,7 @@
         :class="{ 'achievement-locked': achievements.apex?.achievement_level === 0 }"
       >
         <img
+          loading="lazy"
           :src="apexImg"
           alt="Apex Predator"
           class="achievement-icon"
@@ -189,6 +198,7 @@
         :class="{ 'achievement-locked': achievements.old_member?.achievement_level === 0 }"
       >
         <img
+          loading="lazy"
           :src="anvilImg"
           alt="Old Member"
           class="achievement-icon"
@@ -206,6 +216,7 @@
         :class="{ 'achievement-locked': achievements.legacy_supporter?.achievement_level === 0 }"
       >
         <img
+          loading="lazy"
           :src="honorImg"
           alt="Legacy Supporter"
           class="achievement-icon"
@@ -308,16 +319,16 @@ const maxLevels = {
   ttt_kills: 4,
 };
 
-const apexImg = computed(() => new URL('../../assets/images/achievements/apex.png', import.meta.url).href);
-const anvilImg = computed(() => new URL('../../assets/images/achievements/anvil.png', import.meta.url).href);
-const honorImg = computed(() => new URL('../../assets/images/achievements/honor.png', import.meta.url).href);
+const apexImg = computed(() => new URL('../../assets/images/achievements/apex.webp', import.meta.url).href);
+const anvilImg = computed(() => new URL('../../assets/images/achievements/anvil.webp', import.meta.url).href);
+const honorImg = computed(() => new URL('../../assets/images/achievements/honor.webp', import.meta.url).href);
 
-const getLoginImg = (index: number) => new URL(`../../assets/images/achievements/logins/${index + 1}.png`, import.meta.url).href;
-const getTimeImg = (index: number) => new URL(`../../assets/images/achievements/time/${index + 1}.png`, import.meta.url).href;
-const getHeatmapImg = (index: number) => new URL(`../../assets/images/achievements/days/${index + 1}.png`, import.meta.url).href;
-const getStreakImg = (index: number) => new URL(`../../assets/images/achievements/streak/${index + 1}.png`, import.meta.url).href;
-const getDivisionImg = (index: number) => new URL(`../../assets/images/achievements/season/${index + 1}.png`, import.meta.url).href;
-const getTttImg = (category: keyof TttAchievementData['achievements'], index: number) => new URL(`../../assets/images/achievements/ttt/${category}/${index + 1}.png`, import.meta.url).href;
+const getLoginImg = (index: number) => new URL(`../../assets/images/achievements/logins/${index + 1}.webp`, import.meta.url).href;
+const getTimeImg = (index: number) => new URL(`../../assets/images/achievements/time/${index + 1}.webp`, import.meta.url).href;
+const getHeatmapImg = (index: number) => new URL(`../../assets/images/achievements/days/${index + 1}.webp`, import.meta.url).href;
+const getStreakImg = (index: number) => new URL(`../../assets/images/achievements/streak/${index + 1}.webp`, import.meta.url).href;
+const getDivisionImg = (index: number) => new URL(`../../assets/images/achievements/season/${index + 1}.webp`, import.meta.url).href;
+const getTttImg = (category: keyof TttAchievementData['achievements'], index: number) => new URL(`../../assets/images/achievements/ttt/${category}/${index + 1}.webp`, import.meta.url).href;
 
 const getTttAchievementLevel = (category: keyof TttAchievementData['achievements']): number => {
   return achievements.value.ttt?.achievements?.[category] || 0;

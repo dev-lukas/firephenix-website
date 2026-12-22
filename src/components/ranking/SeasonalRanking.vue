@@ -50,6 +50,7 @@
           <div class="player-info">
             <div class="player-avatar">
               <img 
+                loading="lazy" 
                 :src="getDivisionImg(player.division)" 
                 class="division-icon" 
                 :title="getDivisionName(player.division)"
@@ -108,12 +109,12 @@ const totalItems = ref(0);
 const rankingContainer = ref(null);
 const loadingTimeout = ref(null);
 const divisionColors = {
-  1: { name: 'Bronze', color: '#cd7f32', icon: 'bronze.png' },
-  2: { name: 'Silber', color: '#c0c0c0', icon: 'silver.png' },
-  3: { name: 'Gold', color: '#ffd700', icon: 'gold.png' },
-  4: { name: 'Platinum', color: '#e5e4e2', icon: 'platinum.png' },
-  5: { name: 'Diamant', color: '#b9f2ff', icon: 'diamond.png' },
-  6: { name: 'Phönix', color: '#ff4500', icon: 'phoenix.png' }
+  1: { name: 'Bronze', color: '#cd7f32', icon: 'bronze.webp' },
+  2: { name: 'Silber', color: '#c0c0c0', icon: 'silver.webp' },
+  3: { name: 'Gold', color: '#ffd700', icon: 'gold.webp' },
+  4: { name: 'Platinum', color: '#e5e4e2', icon: 'platinum.webp' },
+  5: { name: 'Diamant', color: '#b9f2ff', icon: 'diamond.webp' },
+  6: { name: 'Phönix', color: '#ff4500', icon: 'phoenix.webp' }
 };
 
 const navigateToProfile = (id) => {
@@ -135,7 +136,7 @@ const getDivisionIconName = (division) => {
 };
 
 const getDivisionImg = (division) => {
-  return new URL(`../../assets/images/ranks/${divisionColors[division]?.icon || 'bronze.png'}`, import.meta.url).href;
+  return new URL(`../../assets/images/ranks/${divisionColors[division]?.icon || 'bronze.webp'}`, import.meta.url).href;
 };
 
 const getRankClass = (rank) => {

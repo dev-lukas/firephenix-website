@@ -98,7 +98,7 @@ import { getRomanTimeString } from '../../services/romanTimeString';
 const MAX_LEVEL = 25;
 const MAX_DIVISION = 6;
 
-const getRankImg = (rank) => new URL(`../../assets/images/ranks/${rank}.png`, import.meta.url).href;
+const getRankImg = (rank) => new URL(`../../assets/images/ranks/${rank}.webp`, import.meta.url).href;
 
 const ranks = [
   { id: 1, name: 'Bronze', image: getRankImg('bronze') },
@@ -205,7 +205,7 @@ const formatTime = (minutes) => {
   return result.trim();
 };
 
-const getLevelImg = (level) => new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+const getLevelImg = (level) => new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 </script>
 
 <style scoped>
