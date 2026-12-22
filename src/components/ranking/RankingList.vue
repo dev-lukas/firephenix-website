@@ -107,6 +107,7 @@
             <span class="level">
               <div class="table-avatar">
                 <img
+                  loading="lazy"
                   :src="getLevelImg(player.level)"
                   :alt="player.name"
                 />
@@ -128,7 +129,7 @@
           >
             <div class="mobile-row-header">
               <div class="table-avatar">
-                <img :src="getLevelImg(player.level)" :alt="player.name" />
+                <img loading="lazy" :src="getLevelImg(player.level)" :alt="player.name" />
               </div>
               <div class="mobile-row-main">
                 <span class="player-name">{{ player.name }}</span>
@@ -194,7 +195,7 @@ const fetchRankingData = async (period) => {
 };
 
 const getLevelImg = (level) => {
-  return new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 };
 
 watch(

@@ -1,13 +1,16 @@
 // components/BackgroundVideo.vue
 <script setup>
-import { computed } from 'vue';
-const videoSrc = computed(() => new URL('../../assets/videos/blur.mp4', import.meta.url).href);
+import av1Src from '../../assets/videos/blur-av1.mp4';
+import h264Src from '../../assets/videos/blur-h264.mp4';
+import posterSrc from '../../assets/videos/blur-poster.webp';
 </script>
 
 <template>
   <div class="video-container">
-    <video autoplay loop muted class="background-video">
-      <source :src="videoSrc" type="video/mp4" />
+    <video autoplay loop muted playsinline :poster="posterSrc" class="background-video">
+      <!-- Browsers take the first type they support: AV1, else H.264 -->
+      <source :src="av1Src" type='video/mp4; codecs="av01.0.08M.08"' />
+      <source :src="h264Src" type="video/mp4" />
     </video>
   </div>
 </template>

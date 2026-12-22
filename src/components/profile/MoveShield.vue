@@ -130,9 +130,9 @@ const operationType = ref<'activate' | 'deactivate'>('activate');
 const operationSuccess = ref(true);
 const loading = ref(false);
 
-const discordLogoUrl = new URL('../../assets/images/other/discord.png', import.meta.url).href;
-const teamspeakLogoUrl = new URL('../../assets/images/other/teamspeak.png', import.meta.url).href;
-const level2LockIconUrl = new URL('../../assets/images/level/2.png', import.meta.url).href;
+const discordLogoUrl = new URL('../../assets/images/other/discord.webp', import.meta.url).href;
+const teamspeakLogoUrl = new URL('../../assets/images/other/teamspeak.webp', import.meta.url).href;
+const level2LockIconUrl = new URL('../../assets/images/level/2.webp', import.meta.url).href;
 
 const toggleShield = (platform: 'discord' | 'teamspeak', isActive: boolean) => {
   const operation = isActive ? 'activate' : 'deactivate';

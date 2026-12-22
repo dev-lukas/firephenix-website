@@ -107,7 +107,7 @@ const categories = [
 ];
 
 const getLevelImg = (level) => {
-  return new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 };
 
 const goToProfile = (id) => {

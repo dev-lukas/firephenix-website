@@ -72,7 +72,7 @@ const progressPercent = computed(() => {
 const getBorderImage = (division: number) => {
   const border = borders[division - 1];
   if (border) {
-    return new URL(`../../assets/images/ranks/${border.image}.png`, import.meta.url).href;
+    return new URL(`../../assets/images/ranks/${border.image}.webp`, import.meta.url).href;
   }
 };
 </script>

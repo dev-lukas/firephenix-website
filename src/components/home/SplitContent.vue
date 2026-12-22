@@ -172,11 +172,11 @@ onUnmounted(() => {
 }
 
 .left-logo {
-  background-image: url('../../assets/images/other/teamspeak.png');
+  background-image: url('../../assets/images/other/teamspeak.webp');
 }
 
 .right-logo {
-  background-image: url('../../assets/images/other/discord.png');
+  background-image: url('../../assets/images/other/discord.webp');
 }
 
 .info-card {

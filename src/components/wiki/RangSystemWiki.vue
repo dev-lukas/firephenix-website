@@ -28,7 +28,7 @@
             <td class="level-cell">
               <div class="level-info">
                 <div class="level-icon-container">
-                  <img :src="getLevelIconPath(level)" :alt="`Level ${level} Icon`" class="level-icon" />
+                  <img loading="lazy" :src="getLevelIconPath(level)" :alt="`Level ${level} Icon`" class="level-icon" />
                 </div>
                 <span v-if="level <= 20">Level {{ level }}</span>
                 <span v-else>Prestige {{ getRomanTimeString(level - 20) }}</span>
@@ -97,7 +97,7 @@ const levelRewards = {
 }
 
 const getLevelIconPath = (level) => {
-  return new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 }
 
 const getLevelTime = (level) => {

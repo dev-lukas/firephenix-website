@@ -167,9 +167,9 @@ const emit = defineEmits<{
 const isDiscordLinked = computed(() => !!userData?.discord_id && userData.discord_id !== 'None');
 const isTeamspeakLinked = computed(() => !!userData?.teamspeak_id && userData.teamspeak_id !== 'None');
 
-const steamImg = computed(() => new URL('../../assets/images/other/steam-blue.png', import.meta.url).href);
-const discordImg = computed(() => new URL('../../assets/images/other/discord.png', import.meta.url).href);
-const teamspeakImg = computed(() => new URL('../../assets/images/other/teamspeak.png', import.meta.url).href);
+const steamImg = computed(() => new URL('../../assets/images/other/steam-blue.webp', import.meta.url).href);
+const discordImg = computed(() => new URL('../../assets/images/other/discord.webp', import.meta.url).href);
+const teamspeakImg = computed(() => new URL('../../assets/images/other/teamspeak.webp', import.meta.url).href);
 
 onMounted(async () => {
   try {

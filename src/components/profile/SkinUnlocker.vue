@@ -30,12 +30,12 @@
         <div class="card-inner" :style="tiltStyles[index]">
           <!-- Division badge corner -->
           <div class="division-badge">
-            <img :src="skin.badgeImage" :alt="skin.divisionName" class="badge-img" />
+            <img loading="lazy" :src="skin.badgeImage" :alt="skin.divisionName" class="badge-img" />
           </div>
 
           <!-- Skin image -->
           <div class="skin-visual">
-            <img :src="skin.image" :alt="skin.name" class="skin-img" />
+            <img loading="lazy" :src="skin.image" :alt="skin.name" class="skin-img" />
             <div v-if="bestDivision < skin.requiredDivision" class="locked-overlay">
               <font-awesome-icon :icon="['fas', 'lock']" class="lock-icon" />
               <span class="lock-text">{{ skin.divisionName }} benötigt</span>
@@ -117,20 +117,20 @@ import BaseModal from '../base/BaseModal.vue';
 import { useAuthStore } from '../../services/auth';
 import { faInfoCircle, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 
-import tttSilver from '../../assets/images/games/ttt_rewards/season-1/silver.png';
-import tttGold from '../../assets/images/games/ttt_rewards/season-1/gold.png';
-import tttPlatinum from '../../assets/images/games/ttt_rewards/season-1/platinum.png';
-import tttDiamond from '../../assets/images/games/ttt_rewards/season-1/diamond.png';
-import tttPhoenix from '../../assets/images/games/ttt_rewards/season-1/phoenix.png';
-import tttSeasonTwoSilver from '../../assets/images/games/ttt_rewards/season-2/silver.png';
-import tttSeasonTwoGold from '../../assets/images/games/ttt_rewards/season-2/gold.png';
-import tttSeasonTwoPlatinum from '../../assets/images/games/ttt_rewards/season-2/platinum.png';
-import tttSeasonTwoDiamond from '../../assets/images/games/ttt_rewards/season-2/diamond.png';
-import tttSeasonTwoPhoenix from '../../assets/images/games/ttt_rewards/season-2/phoenix.png';
+import tttSilver from '../../assets/images/games/ttt_rewards/season-1/silver.webp';
+import tttGold from '../../assets/images/games/ttt_rewards/season-1/gold.webp';
+import tttPlatinum from '../../assets/images/games/ttt_rewards/season-1/platinum.webp';
+import tttDiamond from '../../assets/images/games/ttt_rewards/season-1/diamond.webp';
+import tttPhoenix from '../../assets/images/games/ttt_rewards/season-1/phoenix.webp';
+import tttSeasonTwoSilver from '../../assets/images/games/ttt_rewards/season-2/silver.webp';
+import tttSeasonTwoGold from '../../assets/images/games/ttt_rewards/season-2/gold.webp';
+import tttSeasonTwoPlatinum from '../../assets/images/games/ttt_rewards/season-2/platinum.webp';
+import tttSeasonTwoDiamond from '../../assets/images/games/ttt_rewards/season-2/diamond.webp';
+import tttSeasonTwoPhoenix from '../../assets/images/games/ttt_rewards/season-2/phoenix.webp';
 
 const authStore = useAuthStore();
-const seasonOneBanner = new URL('../../assets/images/games/ttt_rewards/season-1/banner.png', import.meta.url).href;
-const seasonTwoBanner = new URL('../../assets/images/games/ttt_rewards/season-2/banner.png', import.meta.url).href;
+const seasonOneBanner = new URL('../../assets/images/games/ttt_rewards/season-1/banner.webp', import.meta.url).href;
+const seasonTwoBanner = new URL('../../assets/images/games/ttt_rewards/season-2/banner.webp', import.meta.url).href;
 
 type SeasonUnlockData = Partial<Record<2 | 3 | 4 | 5 | 6, boolean>>;
 
@@ -157,7 +157,7 @@ const emit = defineEmits<{
   (e: 'reload-data'): void;
 }>();
 
-const getBadge = (name: string) => new URL(`../../assets/images/ranks/${name}.png`, import.meta.url).href;
+const getBadge = (name: string) => new URL(`../../assets/images/ranks/${name}.webp`, import.meta.url).href;
 
 const seasonOneSkins: SkinReward[] = [
   { name: 'Silber Rüstung', image: tttSilver, requiredDivision: 2, divisionName: 'Silber', color: '#c0c0c0', badgeImage: getBadge('silver') },

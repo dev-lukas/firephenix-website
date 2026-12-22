@@ -95,6 +95,7 @@
     <div class="feature-grid">
       <article v-for="feature in features" :key="feature.title" class="feature-card">
         <img
+          loading="lazy"
           :src="feature.image"
           :alt="feature.title"
           class="feature-image"
@@ -141,23 +142,23 @@ const features = [
   {
     title: 'Handverlesene Karten',
     description: 'Eine kuratierte Auswahl an TTT-Karten mit Nostalgie, Übersicht und gutem Spielfluss.',
-    image: new URL('../../assets/images/games/ttt_tokyo.jpeg', import.meta.url).href,
+    image: new URL('../../assets/images/games/ttt_tokyo.webp', import.meta.url).href,
   },
   {
     title: 'Angepasste Addons',
     description: 'Gameplay-Verbesserungen, die TTT moderner machen, ohne den klassischen Kern zu verlieren.',
-    image: new URL('../../assets/images/games/detective.png', import.meta.url).href,
+    image: new URL('../../assets/images/games/detective.webp', import.meta.url).href,
     imageFit: 'contain',
   },
   {
     title: 'Skin Shop',
     description: 'Sammle Punkte durch Spielzeit, Runden und Siege und löse sie für TTT Skins ein.',
-    image: new URL('../../assets/images/games/ttt_rewards/season-1/banner.png', import.meta.url).href,
+    image: new URL('../../assets/images/games/ttt_rewards/season-1/banner.webp', import.meta.url).href,
   },
   {
     title: 'Waffen Balancing',
     description: 'Abgestimmte Waffen, bessere Hitboxen und faire Runden für regelmäßige Spieler.',
-    image: new URL('../../assets/images/games/phoenix-agent.png', import.meta.url).href,
+    image: new URL('../../assets/images/games/phoenix-agent.webp', import.meta.url).href,
     imageFit: 'contain',
   },
 ];
@@ -297,7 +298,7 @@ onUnmounted(() => {
   position: absolute;
   inset: -4px;
   z-index: -2;
-  background: url('../../assets/images/games/ttt_rooftop.jpeg') center/cover no-repeat;
+  background: url('../../assets/images/games/ttt_rooftop.webp') center/cover no-repeat;
   transform: scale(1.01);
   transform-origin: center;
   pointer-events: none;

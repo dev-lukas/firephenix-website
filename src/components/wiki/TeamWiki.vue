@@ -49,8 +49,8 @@
 </template>
 
 <script setup>
-const adminProfileUrl = new URL('../../assets/images/staff/admin.png', import.meta.url).href;
-const moderatorProfileUrl = new URL('../../assets/images/staff/moderator.png', import.meta.url).href;
+const adminProfileUrl = new URL('../../assets/images/staff/admin.webp', import.meta.url).href;
+const moderatorProfileUrl = new URL('../../assets/images/staff/moderator.webp', import.meta.url).href;
 </script>
 
 <style scoped>

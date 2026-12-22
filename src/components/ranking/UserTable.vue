@@ -67,7 +67,7 @@
                 <span class="rank">{{ player.rank }}</span>
                 <span class="level">
                   <div class="table-avatar">
-                    <img :src="getLevelImg(player.level)" />
+                    <img loading="lazy" :src="getLevelImg(player.level)" />
                   </div>
                 </span>
                 <span v-if="player.level <= 20">Level {{ player.level }}</span>
@@ -87,7 +87,7 @@
               >
                 <div class="mobile-row-header">
                   <div class="table-avatar">
-                    <img :src="getLevelImg(player.level)" />
+                    <img loading="lazy" :src="getLevelImg(player.level)" />
                   </div>
                   <div class="mobile-row-main">
                     <span class="player-name">{{ player.name }}</span>
@@ -195,7 +195,7 @@ const formatTime = (minutes) => {
 };
 
 const getLevelImg = (level) => {
-  return new URL(`../../assets/images/level/${level}.png`, import.meta.url).href;
+  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
 };
 
 const fetchData = async () => {

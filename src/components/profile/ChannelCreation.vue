@@ -215,9 +215,9 @@ import {
 
 const authStore = useAuthStore();
 
-const level21Img = computed(() => new URL('../../assets/images/level/21.png', import.meta.url).href);
-const discordImg = computed(() => new URL('../../assets/images/other/discord.png', import.meta.url).href);
-const teamspeakImg = computed(() => new URL('../../assets/images/other/teamspeak.png', import.meta.url).href);
+const level21Img = computed(() => new URL('../../assets/images/level/21.webp', import.meta.url).href);
+const discordImg = computed(() => new URL('../../assets/images/other/discord.webp', import.meta.url).href);
+const teamspeakImg = computed(() => new URL('../../assets/images/other/teamspeak.webp', import.meta.url).href);
 
 interface Props {
   userData: UserProfile | null;
