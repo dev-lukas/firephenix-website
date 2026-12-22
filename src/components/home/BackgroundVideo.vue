@@ -9,7 +9,7 @@ import posterSrc from '../../assets/videos/blur-poster.webp';
   <div class="video-container">
     <video autoplay loop muted playsinline :poster="posterSrc" class="background-video">
       <!-- Browsers take the first type they support: AV1, else H.264 -->
-      <source :src="av1Src" type='video/mp4; codecs="av01.0.08M.10"' />
+      <source :src="av1Src" type='video/mp4; codecs="av01.0.08M.08"' />
       <source :src="h264Src" type="video/mp4" />
     </video>
   </div>
