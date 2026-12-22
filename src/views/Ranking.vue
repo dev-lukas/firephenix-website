@@ -11,11 +11,7 @@
 
     <Transition name="page" mode="out-in">
       <div :key="activeTab" class="sections" :class="activeTab">
-        <template v-if="activeTab === 'server-stats'">
-          <UserStats />
-          <UsageChart />
-          <UserDistribution />
-        </template>
+        <ServerStats v-if="activeTab === 'server-stats'" />
         <template v-else-if="activeTab === 'all-time'">
           <RankingList />
           <PlayerTable title="Alle Spieler" endpoint="/api/ranking" />
@@ -38,9 +34,7 @@ import HallOfFame from '../components/ranking/HallOfFame.vue';
 import PlayerTable from '../components/ranking/PlayerTable.vue';
 import RankingList from '../components/ranking/RankingList.vue';
 import SeasonStage from '../components/ranking/SeasonStage.vue';
-import UsageChart from '../components/ranking/UsageChart.vue';
-import UserDistribution from '../components/ranking/UserDistribution.vue';
-import UserStats from '../components/ranking/UserStats.vue';
+import ServerStats from '../components/ranking/ServerStats.vue';
 import { useHashTab } from '../composables/useHashTab';
 
 const TABS = [
@@ -59,15 +53,4 @@ const { activeTab, navigate } = useHashTab(TABS.map((tab) => tab.id));
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
-
-@media (min-width: 1400px) {
-  .server-stats {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-
-  .server-stats > :first-child {
-    grid-column: 1 / -1;
-  }
-}
-
 </style>

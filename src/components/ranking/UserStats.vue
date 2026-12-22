@@ -1,175 +1,258 @@
-<!-- components/stats/UserStats.vue -->
 <template>
-  <div class="user-stats">
-    <div class="stat-card">
-      <font-awesome-icon :icon="['fas', 'users']" />
-      <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_users.toLocaleString('de-DE') }}</span>
-        <span class="stat-label">Nutzer</span>
+  <section class="numbers">
+    <div class="headline">
+      <div>
+        <p class="lead">Zusammen online verbracht</p>
+        <p class="hours">
+          {{ formatNumber(shown.hours) }} <span>Stunden</span>
+        </p>
+        <p v-if="years" class="aside">
+          Das sind {{ years }} Jahre ohne eine einzige Pause.
+        </p>
       </div>
+      <p class="online">
+        <span
+          class="dot"
+          :class="{ on: shown.online_users }"
+          aria-hidden="true"
+        ></span>
+        <strong>{{ formatNumber(shown.online_users) }}</strong> gerade online
+      </p>
     </div>
-    <div class="stat-card">
-      <font-awesome-icon :icon="['fas', 'signal']" />
-      <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.online_users.toLocaleString('de-DE') }}</span>
-        <span class="stat-label">Online</span>
+
+    <dl class="facts">
+      <div v-for="fact in facts" :key="fact.label">
+        <dd>{{ fact.value }}</dd>
+        <dt>{{ fact.label }}</dt>
       </div>
-    </div>
-    <div class="stat-card">
-      <font-awesome-icon :icon="['fas', 'clock']" />
-      <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_time.toLocaleString('de-DE') }}</span>
-        <span class="stat-label">Spielstunden</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <font-awesome-icon :icon="['fas', 'sign-in-alt']" />
-      <div class="stat-info">
-        <span class="stat-value">{{ animatedStats.total_logins.toLocaleString('de-DE') }}</span>
-        <span class="stat-label">Logins</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <font-awesome-icon :icon="['fas', 'calendar-day']" />
-      <div class="stat-info">
-        <span class="stat-value">{{ formatDay(stats.favorite_day) }}</span>
-        <span class="stat-label">Beliebtester Tag</span>
-      </div>
-    </div>
-  </div>
+    </dl>
+  </section>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import type { Community } from '../../types/community';
+import { WEEKDAYS, formatNumber } from '../../services/format';
 
-const stats = ref({
-  total_users: 0,
-  total_time: 0,
-  online_users: 0,
-  favorite_day: 0,
-  total_logins: 0,
-});
+const props = defineProps<{ community: Community | null }>();
 
-const animatedStats = ref({
+const loaded = ref(false);
+const favoriteDay = ref(0);
+const target = ref({
+  hours: 0,
   total_users: 0,
-  total_time: 0,
   online_users: 0,
   total_logins: 0,
 });
+const progress = ref(0);
 
-const animateValue = (key, to, duration = 1000) => {
-  const start = animatedStats.value[key];
-  const change = to - start;
-  const startTime = performance.now();
-  const step = (now) => {
-    const elapsed = now - startTime;
-    if (elapsed < duration) {
-      animatedStats.value[key] = Math.round(start + change * (elapsed / duration));
-      requestAnimationFrame(step);
-    } else {
-      animatedStats.value[key] = to;
-    }
+const shown = computed(() => ({
+  hours: Math.round(target.value.hours * progress.value),
+  total_users: Math.round(target.value.total_users * progress.value),
+  online_users: target.value.online_users,
+  total_logins: Math.round(target.value.total_logins * progress.value),
+}));
+const years = computed(() => Math.floor(target.value.hours / 24 / 365));
+
+const formatDate = (date: string) =>
+  new Date(`${date}T12:00`).toLocaleDateString('de-DE', {
+    month: 'short',
+    year: 'numeric',
+  });
+
+const facts = computed(() => {
+  const list = [
+    { label: 'Spieler', value: formatNumber(shown.value.total_users) },
+    { label: 'Logins', value: formatNumber(shown.value.total_logins) },
+    {
+      label: 'Beliebtester Tag',
+      value: loaded.value ? WEEKDAYS[favoriteDay.value] : '-',
+    },
+  ];
+  if (!props.community) return list;
+  const { active, peak } = props.community;
+  list.splice(
+    1,
+    0,
+    { label: 'Aktiv diesen Monat', value: formatNumber(active.month) },
+    { label: 'Aktiv diese Season', value: formatNumber(active.season) }
+  );
+  if (peak) {
+    list.push({
+      label: `Rekord gleichzeitig, ${formatDate(peak.date)}`,
+      value: formatNumber(peak.users),
+    });
+  }
+  return list;
+});
+
+let frame = 0;
+const countUp = () => {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    progress.value = 1;
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    const elapsed = Math.min(1, Math.max(0, (now - start) / 1200));
+    progress.value = 1 - (1 - elapsed) ** 3;
+    if (elapsed < 1) frame = requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  frame = requestAnimationFrame(step);
 };
 
-const fetchStats = async () => {
+onMounted(async () => {
   try {
     const response = await fetch('/api/ranking/stats');
-    if (!response.ok) throw new Error('Network response was not ok');
-    const data = await response.json();
-    // Animate each stat
-    animateValue('total_users', data.total_users || 0);
-    animateValue('online_users', data.online_users || 0);
-    animateValue('total_logins', data.total_logins || 0);
-    // For total_time, animate Spielstunden (minutes to hours)
-    animateValue('total_time', Math.round((data.total_time || 0) / 60));
-    stats.value = data;
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    const stats = await response.json();
+    target.value = {
+      hours: Math.round(Number(stats.total_time) / 60),
+      total_users: Number(stats.total_users),
+      online_users: Number(stats.online_users),
+      total_logins: Number(stats.total_logins),
+    };
+    favoriteDay.value = stats.favorite_day;
+    loaded.value = true;
+    countUp();
   } catch (error) {
     console.error('Error fetching stats:', error);
   }
-};
-
-const formatDay = (dayIndex) => {
-  const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 
-    'Donnerstag', 'Freitag', 'Samstag'];
-  return days[dayIndex] || '-';
-};
-
-onMounted(() => {
-  fetchStats();
 });
+onBeforeUnmount(() => cancelAnimationFrame(frame));
 </script>
 
 <style scoped>
-.user-stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--clr-line);
+.numbers {
+  background:
+    radial-gradient(
+        ellipse 55% 130% at 18% 110%,
+        rgba(249, 133, 0, 0.2),
+        transparent
+      )
+      border-box,
+    radial-gradient(
+        ellipse 40% 90% at 70% -20%,
+        rgba(255, 214, 158, 0.09),
+        transparent
+      )
+      border-box,
+    var(--clr-surface);
   border: 1px solid var(--clr-border);
   border-radius: 16px;
   overflow: hidden;
 }
 
-.stat-card {
+.headline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 2.5rem 2rem 2.25rem;
+}
+
+.lead,
+.aside {
+  color: #d0d0d0;
+  font-size: 1.05rem;
+}
+
+.hours {
+  margin: 0.3rem 0 0.5rem;
+  color: #f98500;
+  font-size: clamp(2.6rem, 5.4vw, 6rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.hours span {
+  font-size: 0.45em;
+}
+
+.online {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1.35rem 1.25rem;
+  gap: 0.6rem;
+  color: #d0d0d0;
+  font-size: 1.1rem;
+}
+
+.online strong {
+  color: var(--clr-text-primary);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--clr-surface-4);
+}
+
+.dot.on {
+  background: var(--clr-success);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--clr-success) 55%, transparent);
+  }
+
+  70%,
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding-top: 1px;
+  background:
+    linear-gradient(var(--clr-line), var(--clr-line)), var(--clr-surface);
+}
+
+.facts div {
+  flex: 1 1 180px;
+  padding: 1.15rem 1.5rem 1.25rem;
   background: var(--clr-surface);
 }
 
-.stat-card svg {
-  flex: 0 0 26px;
-  color: var(--clr-primary);
-  font-size: 1.4rem;
-}
-
-.stat-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.stat-value {
+.facts dd {
   color: var(--clr-text-primary);
-  font-size: 1.45rem;
+  font-size: 1.6rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.stat-label {
+.facts dt {
   color: var(--clr-muted);
-  font-size: 0.9rem;
-}
-
-@media (max-width: 1100px) {
-  .user-stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .stat-card {
-    grid-column: span 2;
-  }
-
-  .stat-card:nth-child(n + 4) {
-    grid-column: span 3;
-  }
+  font-size: 0.92rem;
 }
 
 @media (max-width: 600px) {
-  .stat-card,
-  .stat-card:nth-child(n + 4) {
-    grid-column: span 3;
-    padding: 1rem;
+  .headline {
+    padding: 1.5rem 1.25rem;
   }
 
-  .stat-card:last-child {
-    grid-column: 1 / -1;
+  .facts div {
+    flex-basis: 40%;
+    padding: 0.9rem 1.25rem;
   }
 
-  .stat-value {
-    font-size: 1.2rem;
+  .facts dd {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.on {
+    animation: none;
   }
 }
 </style>

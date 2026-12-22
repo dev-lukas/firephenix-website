@@ -40,7 +40,7 @@
           </div>
         </li>
       </ul>
-      <p class="hint">Viele nutzen beide, deshalb ergibt das zusammen mehr als 100 %.</p>
+      <p class="hint">Wer beide Plattformen nutzt, zählt bei beiden mit.</p>
     </section>
   </div>
   <p v-else-if="failed" class="failed">Die Verteilung konnte nicht geladen werden.</p>
@@ -266,20 +266,30 @@ ul {
   margin: 0.5rem 0 0.4rem;
 }
 
-/* Joins the grid of the statistics page: ranks beside the usage chart above */
+/* Joins the grid of the statistics page */
 @media (min-width: 1400px) {
   .distribution {
     display: contents;
   }
 
-  .levels {
-    grid-column: 1;
-    grid-row: 3;
+  section {
+    display: flex;
+    flex-direction: column;
+    grid-column: span 3;
   }
 
-  .division-card {
-    grid-column: 2;
-    grid-row: 2;
+  .platforms {
+    flex: 1;
+    align-content: space-evenly;
+  }
+
+  .levels {
+    grid-column: span 6;
+  }
+
+  .level-chart {
+    flex: 1;
+    min-height: 290px;
   }
 }
 

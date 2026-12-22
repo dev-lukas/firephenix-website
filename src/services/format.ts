@@ -8,3 +8,16 @@ export const formatTime = (minutes: number): string =>
 
 export const getLevelImage = (level: number): string =>
   new URL(`../assets/images/level/${level}.webp`, import.meta.url).href;
+
+export const WEEKDAYS = [
+  'Montag',
+  'Dienstag',
+  'Mittwoch',
+  'Donnerstag',
+  'Freitag',
+  'Samstag',
+  'Sonntag',
+];
+
+export const formatNumber = (value: number, digits = 0): string =>
+  value.toLocaleString('de-DE', { maximumFractionDigits: digits });

@@ -1,6 +1,6 @@
 <template>
   <section class="heatmap">
-    <h3>Aktivität in der Woche</h3>
+    <h3>{{ title }}</h3>
     <div class="grid">
       <template v-for="slot in SLOTS" :key="slot.id">
         <span class="slot-label">{{ slot.label }}</span>
@@ -23,17 +23,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { WEEKDAYS } from '../../services/format';
 
-// The API counts days from Sunday
-const DAYS = [
-  { id: '1', short: 'Mo', name: 'Montag' },
-  { id: '2', short: 'Di', name: 'Dienstag' },
-  { id: '3', short: 'Mi', name: 'Mittwoch' },
-  { id: '4', short: 'Do', name: 'Donnerstag' },
-  { id: '5', short: 'Fr', name: 'Freitag' },
-  { id: '6', short: 'Sa', name: 'Samstag' },
-  { id: '0', short: 'So', name: 'Sonntag' },
-];
+// The bot stores Python weekdays: 0 is Monday
+const DAYS = WEEKDAYS.map((name, index) => ({
+  id: String(index),
+  short: name.slice(0, 2),
+  name,
+}));
 const SLOTS = [
   { id: 'morning', label: 'Morgens' },
   { id: 'noon', label: 'Mittags' },
@@ -41,9 +38,13 @@ const SLOTS = [
   { id: 'night', label: 'Nachts' },
 ];
 
-const props = defineProps<{
-  heatmapData: { data?: Record<string, object> };
-}>();
+const props = withDefaults(
+  defineProps<{
+    heatmapData: { data?: Record<string, object> };
+    title?: string;
+  }>(),
+  { title: 'Aktivität in der Woche' }
+);
 
 const minutesAt = (day: string, slot: string): number => {
   const values = props.heatmapData.data?.[day] as

@@ -1,263 +1,440 @@
 <template>
-  <p v-if="loading" class="hof-loading">Hall of Fame wird geladen</p>
-  <div v-else class="hof-grid">
-    <section
-      v-for="category in categories"
-      :key="category.key"
-      class="hof-card"
-      :style="{ '--accent': category.accent }"
-    >
-      <h2>
-        <font-awesome-icon :icon="['fas', category.icon]" fixed-width />
-        {{ category.label }}
-      </h2>
+  <p v-if="failed" class="message">
+    Die Hall of Fame konnte nicht geladen werden.
+  </p>
+  <div v-else-if="loaded" class="hall">
+    <div class="stage" :class="{ shared: champions }">
+      <section v-if="legend" class="legend">
+        <div class="light" aria-hidden="true"></div>
+        <p class="kicker">Die meisten Rekorde</p>
+        <router-link :to="`/ranking/player-${legend.id}`" class="legend-player">
+          <img :src="getLevelImage(legend.level)" alt="" />
+          <span class="legend-name">{{ legend.name }}</span>
+        </router-link>
+        <ul class="titles">
+          <li v-for="title in legend.titles" :key="title">{{ title }}</li>
+        </ul>
+        <p v-if="rivals.length" class="rivals">
+          Dahinter:
+          <template v-for="(rival, index) in rivals" :key="rival.id">
+            <router-link :to="`/ranking/player-${rival.id}`">{{
+              rival.name
+            }}</router-link>
+            ({{ rival.titles.length }}){{
+              index < rivals.length - 1 ? ', ' : ''
+            }}
+          </template>
+        </p>
+      </section>
 
-      <template v-if="data[category.key]?.length">
-        <router-link :to="`/ranking/player-${data[category.key][0].id}`" class="winner">
-          <img :src="getLevelImage(data[category.key][0].level)" alt="" />
-          <span>
-            <span class="winner-name">{{ data[category.key][0].name }}</span>
-            <span class="winner-value">{{ category.format(data[category.key][0].value) }}</span>
-          </span>
-        </router-link>
-        <router-link
-          v-for="(player, index) in data[category.key].slice(1)"
-          :key="player.id"
-          :to="`/ranking/player-${player.id}`"
-          class="runner"
-        >
-          <span class="runner-rank">{{ index + 2 }}</span>
-          <span class="runner-name">{{ player.name }}</span>
-          <span class="runner-value">{{ category.format(player.value) }}</span>
-        </router-link>
-      </template>
-      <p v-else class="no-data">Noch keine Einträge.</p>
+      <section v-if="champions" class="champions">
+        <img class="artwork" :src="artwork" alt="" />
+        <header>
+          <div>
+            <h2>
+              Phönix der Season {{ getRomanTimeString(champions.season) }}
+            </h2>
+            <p>Sie haben die Season im höchsten Rang beendet.</p>
+          </div>
+          <SegmentedTabs
+            v-if="seasons.length > 1"
+            v-model="selectedSeason"
+            :tabs="seasonTabs"
+            label="Season"
+          />
+        </header>
+        <div class="champion-list">
+          <router-link
+            v-for="player in champions.players"
+            :key="player.id"
+            :to="`/ranking/player-${player.id}`"
+          >
+            <img :src="phoenix" alt="" />
+            <span>{{ player.name }}</span>
+          </router-link>
+        </div>
+      </section>
+    </div>
+
+    <section v-for="group in groups" :key="group.title" class="group">
+      <h2>{{ group.title }}</h2>
+      <div class="records">
+        <RecordCard
+          v-for="record in group.records"
+          :key="record.key"
+          :record="record"
+          :entries="records[record.key]"
+        />
+      </div>
     </section>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import SegmentedTabs from '../base/SegmentedTabs.vue';
+import RecordCard from './RecordCard.vue';
+import phoenix from '../../assets/images/ranks/phoenix.webp';
+import { SEASONS } from '../../services/cosmetics';
 import { getLevelImage } from '../../services/format';
+import {
+  RECORD_GROUPS,
+  getTitleHolders,
+  rankEntries,
+  type RecordEntry,
+} from '../../services/records';
+import { getRomanTimeString } from '../../services/romanTimeString';
 
-const loading = ref(true);
-const data = ref({});
+interface SeasonChampions {
+  season: number;
+  players: { id: number; name: string; level: number }[];
+}
 
-const categories = [
-  {
-    key: 'longest_streak',
-    label: 'Beharrlichster Spieler',
-    icon: 'fire',
-    accent: '#ff4500',
-    format: (v) => `${v} Tage`
-  },
-  {
-    key: 'current_streak',
-    label: 'Heißeste Streak',
-    icon: 'fire',
-    accent: '#ff6b35',
-    format: (v) => `${v} Tage aktiv`
-  },
-  {
-    key: 'most_logins',
-    label: 'Treuester Spieler',
-    icon: 'sign-in-alt',
-    accent: '#f98500',
-    format: (v) => `${v} Logins`
-  },
-  {
-    key: 'most_achievements',
-    label: 'Sammler',
-    icon: 'trophy',
-    accent: '#ffd700',
-    format: (v) => `${v} Achievements`
-  },
-  {
-    key: 'most_active_times',
-    label: 'Flexibelster Spieler',
-    icon: 'calendar-week',
-    accent: '#c77ddb',
-    format: (v) => `${v}/28 Zeitslots`
-  },
-  {
-    key: 'oldest_member',
-    label: 'Urgestein',
-    icon: 'clock',
-    accent: '#c0c0c0',
-    format: (v) => `${v} Tage dabei`
-  }
-];
+const loaded = ref(false);
+const failed = ref(false);
+const records = ref<Record<string, RecordEntry[]>>({});
+const seasons = ref<SeasonChampions[]>([]);
+const selectedSeason = ref('');
+
+const groups = computed(() =>
+  RECORD_GROUPS.map((group) => ({
+    ...group,
+    records: group.records.filter(
+      (record) => records.value[record.key]?.length
+    ),
+  })).filter((group) => group.records.length)
+);
+
+const holders = computed(() => getTitleHolders(records.value));
+const legend = computed(() => holders.value[0]);
+const rivals = computed(() => holders.value.slice(1, 4));
+
+const seasonTabs = computed(() =>
+  seasons.value.map(({ season }) => ({
+    id: String(season),
+    label: `Season ${getRomanTimeString(season)}`,
+  }))
+);
+const champions = computed(() =>
+  seasons.value.find(({ season }) => String(season) === selectedSeason.value)
+);
+const artwork = computed(
+  () =>
+    (
+      SEASONS.find(({ season }) => season === champions.value?.season) ??
+      SEASONS[0]
+    ).banner
+);
 
 onMounted(async () => {
   try {
-    const res = await fetch('/api/ranking/hall-of-fame');
-    if (res.ok) {
-      data.value = await res.json();
-    }
-  } catch (e) {
-    console.error('Hall of Fame fetch failed:', e);
-  } finally {
-    loading.value = false;
+    const response = await fetch('/api/ranking/hall-of-fame');
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    const { season_champions: past = [], ...lists } = await response.json();
+    records.value = Object.fromEntries(
+      Object.entries(lists).map(([key, entries]) => [
+        key,
+        rankEntries(entries as RecordEntry[]),
+      ])
+    );
+    seasons.value = past;
+    selectedSeason.value = past.length ? String(past[0].season) : '';
+    loaded.value = true;
+  } catch (error) {
+    console.error('Hall of Fame fetch failed:', error);
+    failed.value = true;
   }
 });
 </script>
 
 <style scoped>
-.hof-loading,
-.no-data {
-  padding: 3rem 1rem;
+.message {
+  padding: 4rem 1rem;
   color: var(--clr-muted);
   text-align: center;
 }
 
-.hof-grid {
+.hall {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 2.25rem;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-.hof-card {
-  padding: 1.25rem 0.75rem 0.75rem;
+.legend,
+.champions {
+  position: relative;
+  isolation: isolate;
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
   border-radius: 16px;
+  overflow: hidden;
 }
 
-h2 {
+.legend {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0 0.6rem;
-  color: var(--clr-text-primary);
+  justify-content: center;
+  padding: 2rem 1.5rem 1.75rem;
+  text-align: center;
+}
+
+.light {
+  position: absolute;
+  inset: -5rem 0 0;
+  z-index: -1;
+  background:
+    conic-gradient(
+      from 180deg at 50% 0%,
+      rgba(255, 226, 178, 0.32),
+      rgba(255, 214, 158, 0.11) 16deg,
+      transparent 31deg 329deg,
+      rgba(255, 214, 158, 0.11) 344deg,
+      rgba(255, 226, 178, 0.32)
+    ),
+    radial-gradient(
+      ellipse 50% 30% at 50% 62%,
+      rgba(255, 205, 140, 0.16),
+      transparent
+    );
+  -webkit-mask: linear-gradient(
+    180deg,
+    transparent,
+    #000 22%,
+    #000 45%,
+    transparent 96%
+  );
+  mask: linear-gradient(
+    180deg,
+    transparent,
+    #000 22%,
+    #000 45%,
+    transparent 96%
+  );
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+.kicker {
+  color: #d0d0d0;
   font-size: 1.05rem;
 }
 
-h2 svg {
-  color: var(--accent);
-}
-
-.winner,
-.runner {
-  display: flex;
-  align-items: center;
-  border-radius: 10px;
-  color: var(--clr-text-primary);
-  transition: background 0.2s ease;
-}
-
-.winner:hover,
-.runner:hover {
-  background: var(--clr-transparent-light);
-  color: var(--clr-text-primary);
-}
-
-.winner {
-  gap: 1rem;
-  margin: 0.6rem 0;
-  padding: 0.75rem 0.6rem;
-}
-
-.winner img {
-  width: 84px;
-  height: 84px;
-  padding: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
-  border-radius: 14px;
-  background: var(--clr-surface-2);
-  box-shadow: 0 0 22px -6px var(--accent);
-  object-fit: contain;
-}
-
-.winner > span {
+.legend-player {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+  align-items: center;
+  max-width: 100%;
 }
 
-.winner-name {
-  font-size: 1.2rem;
+.legend-player img {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  filter: saturate(0.85) drop-shadow(0 16px 20px rgba(0, 0, 0, 0.5));
+  transition: transform 0.5s var(--transition-smooth);
+}
+
+.legend-player:hover img {
+  transform: translateY(-6px);
+}
+
+.legend-name {
+  max-width: 100%;
+  background: linear-gradient(
+    180deg,
+    #fbf0d6 12%,
+    var(--clr-place-1) 52%,
+    #8a6a38 105%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 2.5rem;
   font-weight: 700;
+  line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.winner-value {
-  color: var(--accent);
-  font-weight: 600;
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 1.1rem;
+  list-style: none;
 }
 
-.runner {
-  gap: 0.75rem;
-  min-height: 44px;
-  padding: 0 0.6rem;
+.titles li {
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: var(--clr-primary-transparent);
+  color: var(--clr-primary-light);
   font-size: 0.95rem;
 }
 
-.runner-rank,
-.runner-value {
+.rivals {
   color: var(--clr-muted);
 }
 
-.runner-rank {
-  width: 1.2rem;
+.rivals a {
+  color: var(--clr-text-primary);
+}
+
+.rivals a:hover {
+  color: var(--clr-primary-light);
+}
+
+.artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.champions {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 2rem 1.5rem;
+}
+
+.champions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--clr-surface) 82%, transparent),
+    color-mix(in srgb, var(--clr-surface) 60%, transparent) 40%,
+    color-mix(in srgb, var(--clr-surface) 94%, transparent)
+  );
+}
+
+.champions header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.champions h2 {
+  color: var(--clr-text-primary);
+  font-size: 1.7rem;
+}
+
+.champions p {
+  margin-top: 0.25rem;
+  color: #d0d0d0;
+}
+
+.champion-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  align-content: center;
+  flex: 1;
+  gap: 1.5rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.champion-list a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--clr-text-primary);
+  font-size: 1.1rem;
   font-weight: 600;
 }
 
-.runner-name {
-  flex: 1;
-  min-width: 0;
+.champion-list a:hover {
+  color: var(--clr-primary-light);
+}
+
+.champion-list img {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  filter: saturate(0.85) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+  transition: transform 0.4s var(--transition-smooth);
+}
+
+.champion-list a:hover img {
+  transform: translateY(-4px);
+}
+
+.champion-list span {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.runner-value {
-  font-size: 0.88rem;
+.group h2 {
+  margin-bottom: 1rem;
+  color: var(--clr-text-primary);
+  font-size: 1.4rem;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
 }
 
 @media (min-width: 1200px) {
-  .hof-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .records {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stage.shared {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+
+  .champion-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1600px) {
-  .hof-card {
-    padding: 1.5rem 1rem 1rem;
+@media (max-width: 760px) {
+  .records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .champions {
+    padding: 1.25rem;
   }
 
-  h2 {
-    font-size: 1.2rem;
+  .champion-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .winner {
-    gap: 1.5rem;
-    margin: 1rem 0;
+  .champion-list a {
+    font-size: 0.95rem;
   }
 
-  .winner img {
-    width: 124px;
-    height: 124px;
-    padding: 12px;
+  .champion-list img {
+    width: 76px;
+    height: 76px;
   }
 
-  .winner-name {
-    font-size: 1.6rem;
-  }
-
-  .winner-value {
-    font-size: 1.15rem;
-  }
-
-  .runner {
-    min-height: 52px;
-    font-size: 1.05rem;
-  }
-
-  .runner-value {
-    font-size: 0.97rem;
+  .legend-player img {
+    width: 170px;
+    height: 170px;
   }
 }
 </style>
