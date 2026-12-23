@@ -73,12 +73,7 @@
 
     <div class="feature-grid">
       <article v-for="feature in features" :key="feature.title">
-        <img
-          loading="lazy"
-          :src="feature.image"
-          alt=""
-          :class="{ contain: feature.imageFit === 'contain' }"
-        />
+        <img loading="lazy" :src="feature.image" alt="" />
         <h3>{{ feature.title }}</h3>
         <p>{{ feature.description }}</p>
       </article>
@@ -122,19 +117,17 @@ const features = [
   {
     title: 'Angepasste Addons',
     description: 'Gameplay-Verbesserungen, die TTT moderner machen, ohne den klassischen Kern zu verlieren.',
-    image: new URL('../../assets/images/games/detective.webp', import.meta.url).href,
-    imageFit: 'contain',
+    image: new URL('../../assets/images/games/ttt_addons.webp', import.meta.url).href,
   },
   {
     title: 'Skin Shop',
-    description: 'Sammle Punkte durch Spielzeit, Runden und Siege und löse sie für TTT Skins ein.',
-    image: new URL('../../assets/images/games/ttt_rewards/season-1/banner.webp', import.meta.url).href,
+    description: 'Sammle Punkte für den Shop und schalte jede Season exklusive TTT Skins frei.',
+    image: new URL('../../assets/images/games/ttt_skin_shop.webp', import.meta.url).href,
   },
   {
     title: 'Waffen Balancing',
     description: 'Abgestimmte Waffen, bessere Hitboxen und faire Runden für regelmäßige Spieler.',
-    image: new URL('../../assets/images/games/phoenix-agent.webp', import.meta.url).href,
-    imageFit: 'contain',
+    image: new URL('../../assets/images/games/ttt_balancing.webp', import.meta.url).href,
   },
 ];
 
@@ -464,14 +457,10 @@ article {
 article img {
   display: block;
   width: 100%;
-  height: 170px;
+  /* The format of the pictures, so none is cut off */
+  aspect-ratio: 2;
   background: #0d0d0d;
   object-fit: cover;
-}
-
-article img.contain {
-  padding-top: 0.75rem;
-  object-fit: contain;
 }
 
 article h3 {
@@ -498,10 +487,6 @@ article p {
 
   .hero-copy p {
     font-size: 1.1rem;
-  }
-
-  article img {
-    height: 200px;
   }
 }
 
