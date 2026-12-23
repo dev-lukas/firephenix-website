@@ -175,6 +175,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   faCheck,
   faCube,
+  faEgg,
+  faFire,
   faGamepad,
   faTree,
   type IconDefinition,
@@ -200,6 +202,8 @@ const STATUS_LABELS = {
 const ICONS: Record<string, IconDefinition> = {
   minecraft: faCube,
   terraria: faTree,
+  palworld: faEgg,
+  enshrouded: faFire,
 };
 
 const LOGIN = { link: '/profile', label: 'Anmelden' };
