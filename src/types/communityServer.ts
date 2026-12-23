@@ -30,15 +30,21 @@ export interface GameVote {
   voters: number;
   min_voters: number | null;
   options: (GameOption & { votes: number })[];
+  /** On a draw: the running game that would stay, or null if chance would decide */
+  draw: { stays: string | null } | null;
+  /** Whether to go on in the saved world, asked if one of the options has one */
+  world: { keep: number; new: number; games: string[] } | null;
 }
 
 export interface CommunityServer {
   server: {
-    status: 'online' | 'starting' | 'offline';
+    status: 'online' | 'starting' | 'offline' | 'sleeping';
     game: CommunityGame | null;
     next_game: string | null;
     players: number;
     address: string;
+    /** Set when it goes off soon because nobody plays */
+    sleeps_from: string | null;
   };
   options: GameOption[];
   vote: GameVote | null;
@@ -58,7 +64,7 @@ export interface CommunityServer {
 export interface AdminCommunityServer extends CommunityServer {
   reported_at: string | null;
   desired_game: string | null;
-  games: { id: string; name: string }[];
+  games: { id: string; name: string; has_world: boolean }[];
   minecraft_accounts: {
     steam_id: string;
     name: string;

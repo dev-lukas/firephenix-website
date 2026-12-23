@@ -117,6 +117,9 @@ const ACTIONS: Record<string, string> = {
   special_achievement_grant: 'Errungenschaft vergeben',
   special_achievement_revoke: 'Errungenschaft entfernt',
   community_set_game: 'Community Server gewechselt',
+  community_new_world: 'Community Server mit neuer Welt gestartet',
+  community_power_on: 'Community Server eingeschaltet',
+  community_power_off: 'Community Server ausgeschaltet',
   community_vote_start: 'Abstimmung gestartet',
   community_vote_finish: 'Abstimmung ausgezählt',
   community_vote_cancel: 'Abstimmung abgebrochen',
@@ -162,6 +165,8 @@ const describeChange = ({
     case 'special_achievement_grant':
     case 'special_achievement_revoke':
       return String(summary.achievement_name ?? '');
+    case 'community_new_world':
+      return String(summary.after ?? '');
     case 'community_set_game':
       return summary.after
         ? `${summary.before ?? 'nichts'} → ${summary.after}`

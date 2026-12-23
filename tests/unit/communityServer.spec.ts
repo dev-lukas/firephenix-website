@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { coverFor, formatRemaining } from '../../src/services/communityServer';
+import {
+  coverFor,
+  formatRemaining,
+  formatSleepsFrom,
+} from '../../src/services/communityServer';
 
 describe('formatRemaining', () => {
   const now = new Date('2026-12-23T12:00:00Z');
@@ -12,6 +16,17 @@ describe('formatRemaining', () => {
   ])('%s', (end, text) => {
     expect(formatRemaining(end, now)).toBe(text);
   });
+});
+
+it.each([
+  ['2026-12-25T12:00:00Z', 'Schaltet sich in 2 Tagen ab, wenn niemand spielt.'],
+  [
+    '2026-12-24T12:00:00Z',
+    'Schaltet sich in 24 Stunden ab, wenn niemand spielt.',
+  ],
+  ['2026-12-23T11:00:00Z', 'Schaltet sich gleich ab, weil niemand spielt.'],
+])('tells when the server goes off: %s', (end, text) => {
+  expect(formatSleepsFrom(end, new Date('2026-12-23T12:00:00Z'))).toBe(text);
 });
 
 it('has no cover for unknown games', () => {

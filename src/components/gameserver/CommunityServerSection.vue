@@ -14,7 +14,7 @@
         <p>
           {{
             game?.description ??
-            'Ein Server, ein Spiel, und ihr entscheidet zusammen, welches.'
+            'Ein Server, ein Spiel, und ihr entscheidet zusammen, welches. Er geht an, sobald ihr eins gewählt habt.'
           }}
         </p>
         <p v-if="game?.join" class="how">
@@ -35,6 +35,16 @@
         </div>
         <p v-if="data.server.next_game" class="panel-note">
           Wir wechseln gerade zu {{ data.server.next_game }}.
+        </p>
+        <p v-else-if="data.server.status === 'starting'" class="panel-note">
+          Beim ersten Start wird das Spiel noch heruntergeladen, das kann etwas
+          dauern.
+        </p>
+        <p v-else-if="data.server.status === 'sleeping'" class="panel-note">
+          {{ sleepNote }}
+        </p>
+        <p v-if="data.server.sleeps_from" class="panel-note">
+          {{ formatSleepsFrom(data.server.sleeps_from) }}
         </p>
 
         <template v-if="game">
@@ -78,6 +88,13 @@
         <div>
           <h2>{{ voteTitle }}</h2>
           <p>{{ voteIntro }}</p>
+          <p v-if="data.vote?.draw" class="draw">
+            {{
+              data.vote.draw.stays
+                ? `Gleichstand: Bleibt es dabei, spielen wir ${data.vote.draw.stays} weiter.`
+                : 'Gleichstand: Bleibt es dabei, entscheidet das Los.'
+            }}
+          </p>
         </div>
         <p v-if="data.vote" class="deadline">
           <strong>{{ formatRemaining(data.vote.ends_at) }}</strong>
@@ -88,7 +105,7 @@
             <strong
               >{{ data.requests.count }} von {{ data.requests.needed }}</strong
             >
-            wollen neu abstimmen
+            {{ asleep ? 'wollen abstimmen' : 'wollen neu abstimmen' }}
           </p>
           <button
             v-if="data.me.can_vote"
@@ -112,60 +129,64 @@
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <div class="games">
-        <component
-          :is="canVote ? 'button' : 'article'"
-          v-for="option in options"
-          :key="option.id"
-          class="game"
-          :class="{
-            chosen: ballot.includes(option.id),
-            'with-cover': optionCover(option.id),
-          }"
-          :style="
-            optionCover(option.id)
-              ? { '--cover': `url(${optionCover(option.id)})` }
-              : undefined
-          "
-          v-bind="
-            canVote
-              ? {
-                  type: 'button',
-                  'aria-pressed': ballot.includes(option.id),
-                  onClick: () => toggleVote(option.id),
-                }
-              : {}
-          "
-        >
-          <span class="game-top">
-            <font-awesome-icon
-              class="game-icon"
-              :icon="ICONS[option.id] ?? faGamepad"
-            />
-            <span v-if="canVote" class="tick" aria-hidden="true">
+      <template v-for="section in sections" :key="section.title">
+        <h3 v-if="section.title" class="question">{{ section.title }}</h3>
+        <p v-if="section.text" class="question-text">{{ section.text }}</p>
+        <div class="games">
+          <component
+            :is="canVote ? 'button' : 'article'"
+            v-for="option in section.options"
+            :key="option.id"
+            class="game"
+            :class="{
+              chosen: ballot.includes(option.id),
+              'with-cover': optionCover(option.id),
+            }"
+            :style="
+              optionCover(option.id)
+                ? { '--cover': `url(${optionCover(option.id)})` }
+                : undefined
+            "
+            v-bind="
+              canVote
+                ? {
+                    type: 'button',
+                    'aria-pressed': ballot.includes(option.id),
+                    onClick: () => toggleVote(option.id),
+                  }
+                : {}
+            "
+          >
+            <span class="game-top">
               <font-awesome-icon
-                v-if="ballot.includes(option.id)"
-                :icon="faCheck"
+                class="game-icon"
+                :icon="ICONS[option.id] ?? faGamepad"
               />
+              <span v-if="canVote" class="tick" aria-hidden="true">
+                <font-awesome-icon
+                  v-if="ballot.includes(option.id)"
+                  :icon="faCheck"
+                />
+              </span>
+              <span
+                v-else-if="!data.vote && isRunning(option.id)"
+                class="running"
+              >
+                Läuft gerade
+              </span>
             </span>
-            <span
-              v-else-if="!data.vote && isRunning(option.id)"
-              class="running"
-            >
-              Läuft gerade
+            <strong class="game-name">{{ option.name }}</strong>
+            <span class="game-text">{{ option.description }}</span>
+            <span v-if="option.votes !== undefined" class="result">
+              <span class="bar" aria-hidden="true">
+                <span :style="{ width: `${share(option.votes)}%` }"></span>
+              </span>
+              {{ option.votes }}
+              {{ option.votes === 1 ? 'Stimme' : 'Stimmen' }}
             </span>
-          </span>
-          <strong class="game-name">{{ option.name }}</strong>
-          <span class="game-text">{{ option.description }}</span>
-          <span v-if="option.votes !== undefined" class="result">
-            <span class="bar" aria-hidden="true">
-              <span :style="{ width: `${share(option.votes)}%` }"></span>
-            </span>
-            {{ option.votes }}
-            {{ option.votes === 1 ? 'Stimme' : 'Stimmen' }}
-          </span>
-        </component>
-      </div>
+          </component>
+        </div>
+      </template>
     </section>
   </div>
 </template>
@@ -174,12 +195,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   faCheck,
+  faClockRotateLeft,
   faCube,
   faEgg,
   faFire,
   faGamepad,
   faIndustry,
   faSailboat,
+  faSeedling,
   faTree,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -189,16 +212,21 @@ import {
   coverFor,
   fetchCommunityServer,
   formatRemaining,
+  formatSleepsFrom,
   requestVote,
 } from '../../services/communityServer';
 import { useAuthStore } from '../../services/auth';
 import type { CommunityServer, GameOption } from '../../types/communityServer';
 
 const REFRESH_MS = 30_000;
+const KEEP_WORLD = 'world:keep';
+const NEW_WORLD = 'world:new';
+const WORLDS = [KEEP_WORLD, NEW_WORLD];
 const STATUS_LABELS = {
   online: 'Online',
   starting: 'Startet gerade',
   offline: 'Offline',
+  sleeping: 'Der Server schläft',
 };
 // Shown until a game has a picture
 const ICONS: Record<string, IconDefinition> = {
@@ -208,6 +236,8 @@ const ICONS: Record<string, IconDefinition> = {
   enshrouded: faFire,
   satisfactory: faIndustry,
   valheim: faSailboat,
+  [KEEP_WORLD]: faClockRotateLeft,
+  [NEW_WORLD]: faSeedling,
 };
 
 const LOGIN = { link: '/profile', label: 'Anmelden' };
@@ -219,14 +249,61 @@ const busy = ref(false);
 const copied = ref('');
 const ballot = ref<string[]>([]);
 
+const asleep = computed(() => data.value?.server.status === 'sleeping');
 const game = computed(() => data.value?.server.game ?? null);
 const cover = computed(() => coverFor(game.value?.id, game.value?.group));
 // Variants of a game without their own picture show the one of the game
-const optionCover = (id: string) => coverFor(id, data.value?.vote?.group?.id);
+const optionCover = (id: string) =>
+  WORLDS.includes(id) ? undefined : coverFor(id, data.value?.vote?.group?.id);
 const canVote = computed(() => !!data.value?.vote && data.value.me.can_vote);
 const options = computed<(GameOption & { votes?: number })[]>(
   () => data.value?.vote?.options ?? data.value?.options ?? []
 );
+
+interface Section {
+  title?: string;
+  text?: string;
+  options: (GameOption & { votes?: number })[];
+}
+
+// The game is settled, only its world is not
+const onlyWorld = computed(
+  () => !!data.value?.vote?.world && options.value.length === 1
+);
+
+const sections = computed<Section[]>(() => {
+  const world = data.value?.vote?.world;
+  if (!world) return [{ options: options.value }];
+  const saved = options.value
+    .filter((option) => world.games.includes(option.id))
+    .map((option) => option.name);
+  const question = {
+    options: [
+      {
+        id: KEEP_WORLD,
+        name: 'Alte Welt weiterspielen',
+        description: 'Alles Gebaute ist noch da, und es geht weiter wie zuvor.',
+        votes: world.keep,
+      },
+      {
+        id: NEW_WORLD,
+        name: 'Neue Welt anfangen',
+        description:
+          'Alle fangen bei null an. Die alte Welt wird vorher gesichert.',
+        votes: world.new,
+      },
+    ],
+  };
+  if (onlyWorld.value) return [question];
+  return [
+    { options: options.value },
+    {
+      ...question,
+      title: 'Und in welcher Welt?',
+      text: `Das zählt nur, wenn eine Variante mit gespeicherter Welt gewinnt: ${saved.join(', ')}.`,
+    },
+  ];
+});
 
 interface Access {
   text: string;
@@ -284,25 +361,44 @@ const blocker = computed(() => {
     : { text: 'Zum Abstimmen musst du angemeldet sein.', ...LOGIN };
 });
 
+const sleepNote = computed(() => {
+  const vote = data.value!.vote;
+  if (vote) {
+    return vote.group
+      ? `${vote.group.name} startet nach der Abstimmung von selbst.`
+      : 'Das Spiel mit den meisten Stimmen startet nach der Abstimmung von selbst.';
+  }
+  const { count, needed } = data.value!.requests;
+  const missing = Math.max(1, needed - count);
+  return missing === 1
+    ? 'Es fehlt noch 1 Person, dann startet die Abstimmung.'
+    : `Es fehlen noch ${missing} Leute, dann startet die Abstimmung.`;
+});
+
 const voteTitle = computed(() => {
   const vote = data.value!.vote;
   if (!vote) return 'Diese Spiele stehen zur Wahl';
   return vote.group
-    ? `${vote.group.name} hat gewonnen. Welche Variante?`
-    : 'Was spielen wir als Nächstes?';
+    ? `${vote.group.name} hat gewonnen. ${onlyWorld.value ? 'Alte oder neue Welt?' : 'Welche Variante?'}`
+    : asleep.value
+      ? 'Was wollen wir spielen?'
+      : 'Was spielen wir als Nächstes?';
 });
 
 const voteIntro = computed(() => {
+  if (onlyWorld.value) {
+    return 'Von diesem Spiel gibt es schon eine Welt. Du kannst deine Auswahl bis zum Schluss ändern.';
+  }
   if (data.value!.vote) {
     return 'Wähle alles, was du mitspielen würdest. Du kannst deine Auswahl bis zum Schluss ändern.';
   }
   if (!data.value!.options.length) {
     return 'Der Server hat sich noch nicht gemeldet. Schau später noch einmal vorbei.';
   }
-  const from = data.value!.requests.possible_from;
+  const { possible_from: from, needed } = data.value!.requests;
   return from
-    ? `Frühestens am ${new Date(from).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} startet die nächste Abstimmung.`
-    : 'Eine Abstimmung startet, wenn genug Leute wollen oder zwei Wochen niemand gespielt hat.';
+    ? `Das gewählte Spiel bleibt mindestens bis zum ${new Date(from).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, solange jemand spielt. Danach könnt ihr neu abstimmen.`
+    : `Sobald ${needed} Leute abstimmen wollen, startet die Abstimmung. Jede Welt bleibt gespeichert, und ihr entscheidet beim nächsten Mal, ob sie weitergeht.`;
 });
 
 const votersLabel = computed(() => {
@@ -345,9 +441,11 @@ const load = async (request: () => Promise<CommunityServer>) => {
 
 // Several quick clicks are sent as one ballot
 const toggleVote = (id: string) => {
-  ballot.value = ballot.value.includes(id)
-    ? ballot.value.filter((entry) => entry !== id)
-    : [...ballot.value, id];
+  // Of the two worlds only one can be chosen
+  const others = ballot.value.filter(
+    (entry) => entry !== id && !(WORLDS.includes(id) && WORLDS.includes(entry))
+  );
+  ballot.value = ballot.value.includes(id) ? others : [...others, id];
   latest++;
   window.clearTimeout(voteTimer);
   voteTimer = window.setTimeout(sendVote, 400);
@@ -610,6 +708,10 @@ h2 {
   line-height: 1.5;
 }
 
+.vote-header > div:first-child .draw {
+  color: var(--clr-primary-light);
+}
+
 .deadline {
   color: var(--clr-muted);
   text-align: right;
@@ -645,6 +747,18 @@ h2 {
 .error {
   margin-top: 1rem;
   color: var(--clr-danger);
+}
+
+.question {
+  margin-top: 2rem;
+  color: var(--clr-text-primary);
+  font-size: 1.25rem;
+}
+
+.question-text {
+  margin-top: 0.3rem;
+  color: var(--clr-muted);
+  line-height: 1.5;
 }
 
 .games {

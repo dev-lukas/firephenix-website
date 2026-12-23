@@ -13,32 +13,104 @@
           {{
             data.reported_at ? formatDate(data.reported_at, true) : 'noch keine'
           }}
+          <template v-if="data.server.sleeps_from">
+            <br />{{ formatSleepsFrom(data.server.sleeps_from) }}
+          </template>
         </p>
+        <div class="actions">
+          <button
+            v-if="data.server.status === 'sleeping'"
+            type="button"
+            :disabled="!lastGame"
+            @click="
+              dialog = {
+                title: 'Server einschalten?',
+                text: `Er startet ohne Abstimmung mit ${lastGame?.name} und schaltet sich ab, wenn ihn niemand nutzt.`,
+                label: 'Einschalten',
+                path: 'power',
+                body: { on: true },
+              }
+            "
+          >
+            Einschalten
+          </button>
+          <button
+            v-else
+            type="button"
+            class="danger"
+            @click="
+              dialog = {
+                title: 'Server ausschalten?',
+                text: `Das Spiel wird gespeichert und der Server bleibt aus, bis ein Spiel gewählt wird.${playing}`,
+                label: 'Ausschalten',
+                danger: true,
+                path: 'power',
+                body: { on: false },
+              }
+            "
+          >
+            Ausschalten
+          </button>
+        </div>
         <ul>
           <li v-for="game in data.games" :key="game.id">
             <span>
               <strong>{{ game.name }}</strong>
               <small v-if="game.id === data.server.game?.id">Läuft</small>
-              <small v-else-if="game.id === data.desired_game">
+              <small v-else-if="!asleep && game.id === data.desired_game">
                 Wird gestartet
               </small>
             </span>
-            <button
-              type="button"
-              :disabled="game.id === data.desired_game"
-              @click="
-                dialog = {
-                  title: `Zu ${game.name} wechseln?`,
-                  text: `Das laufende Spiel wird gespeichert und beendet.${playing}`,
-                  label: 'Wechseln',
-                  danger: data.server.players > 0,
-                  path: 'game',
-                  body: { game: game.id },
-                }
-              "
-            >
-              Wechseln
-            </button>
+            <span class="actions">
+              <button
+                v-if="game.has_world"
+                type="button"
+                @click="
+                  dialog = {
+                    title: `${game.name} mit neuer Welt starten?`,
+                    text: `Alle fangen bei null an. Die alte Welt wird vorher gesichert und kann zurückgeholt werden.${asleep ? '' : playing}`,
+                    label: 'Neue Welt anfangen',
+                    danger: true,
+                    path: 'game',
+                    body: { game: game.id, new_world: true },
+                  }
+                "
+              >
+                Neue Welt
+              </button>
+              <button
+                v-if="asleep"
+                type="button"
+                @click="
+                  dialog = {
+                    title: `${game.name} starten?`,
+                    text: 'Der Server geht ohne Abstimmung mit diesem Spiel an.',
+                    label: 'Starten',
+                    path: 'game',
+                    body: { game: game.id },
+                  }
+                "
+              >
+                Starten
+              </button>
+              <button
+                v-else
+                type="button"
+                :disabled="game.id === data.desired_game"
+                @click="
+                  dialog = {
+                    title: `Zu ${game.name} wechseln?`,
+                    text: `Das laufende Spiel wird gespeichert und beendet.${playing}`,
+                    label: 'Wechseln',
+                    danger: data.server.players > 0,
+                    path: 'game',
+                    body: { game: game.id },
+                  }
+                "
+              >
+                Wechseln
+              </button>
+            </span>
           </li>
         </ul>
       </section>
@@ -56,6 +128,16 @@
               <strong>{{ option.name }}</strong>
               <span class="muted">{{ option.votes }}</span>
             </li>
+            <template v-if="data.vote.world">
+              <li>
+                <strong>Alte Welt</strong>
+                <span class="muted">{{ data.vote.world.keep }}</span>
+              </li>
+              <li>
+                <strong>Neue Welt</strong>
+                <span class="muted">{{ data.vote.world.new }}</span>
+              </li>
+            </template>
           </ul>
           <div class="actions">
             <button
@@ -78,7 +160,7 @@
               @click="
                 dialog = {
                   title: 'Abstimmung abbrechen?',
-                  text: 'Alle Stimmen gehen verloren und das Spiel bleibt.',
+                  text: 'Alle Stimmen gehen verloren und nichts ändert sich.',
                   label: 'Abbrechen und verwerfen',
                   danger: true,
                   path: 'vote',
@@ -102,7 +184,7 @@
               @click="
                 dialog = {
                   title: 'Abstimmung starten?',
-                  text: 'Sie läuft drei Tage und das Gewinnerspiel startet danach von selbst.',
+                  text: `Sie läuft ${asleep ? 'zwei' : 'drei'} Tage und das Gewinnerspiel startet danach von selbst.`,
                   label: 'Starten',
                   path: 'vote',
                   body: { action: 'start' },
@@ -178,7 +260,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToast } from '../../../composables/useToast';
 import { adminFetch, formatDate } from '../../../services/admin';
-import { formatRemaining } from '../../../services/communityServer';
+import {
+  formatRemaining,
+  formatSleepsFrom,
+} from '../../../services/communityServer';
 import type { AdminCommunityServer } from '../../../types/communityServer';
 import AdminDialog from './AdminDialog.vue';
 
@@ -189,7 +274,7 @@ interface Dialog {
   text: string;
   label: string;
   danger?: boolean;
-  path: 'game' | 'vote' | 'minecraft';
+  path: 'game' | 'power' | 'vote' | 'minecraft';
   body: Record<string, unknown>;
 }
 
@@ -199,12 +284,18 @@ const STATUS = {
   online: 'Online',
   starting: 'Startet gerade',
   offline: 'Offline',
+  sleeping: 'Ausgeschaltet',
 };
 
 const { showToast } = useToast();
 const data = ref<AdminCommunityServer | null>(null);
 const error = ref('');
 const dialog = ref<Dialog | null>(null);
+
+const asleep = computed(() => data.value?.server.status === 'sleeping');
+const lastGame = computed(() =>
+  data.value?.games.find((game) => game.id === data.value?.desired_game)
+);
 
 const playing = computed(() => {
   const count = data.value?.server.players ?? 0;

@@ -59,11 +59,24 @@ export const coverFor = (...ids: (string | null | undefined)[]) => {
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-export const formatRemaining = (end: string, now = new Date()): string => {
+/** '3 Tage', or '' when the time is over. `days` is the word after a number of days. */
+const timeUntil = (end: string, now: Date, days: string): string => {
   const minutes = Math.ceil((new Date(end).getTime() - now.getTime()) / 60000);
-  if (minutes <= 0) return 'endet jetzt';
-  if (minutes < 60) return `noch ${plural(minutes, 'Minute', 'Minuten')}`;
+  if (minutes <= 0) return '';
+  if (minutes < 60) return plural(minutes, 'Minute', 'Minuten');
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `noch ${plural(hours, 'Stunde', 'Stunden')}`;
-  return `noch ${plural(Math.round(hours / 24), 'Tag', 'Tage')}`;
+  if (hours < 48) return plural(hours, 'Stunde', 'Stunden');
+  return `${Math.round(hours / 24)} ${days}`;
+};
+
+export const formatRemaining = (end: string, now = new Date()): string => {
+  const time = timeUntil(end, now, 'Tage');
+  return time ? `noch ${time}` : 'endet jetzt';
+};
+
+export const formatSleepsFrom = (end: string, now = new Date()): string => {
+  const time = timeUntil(end, now, 'Tagen');
+  return time
+    ? `Schaltet sich in ${time} ab, wenn niemand spielt.`
+    : 'Schaltet sich gleich ab, weil niemand spielt.';
 };
