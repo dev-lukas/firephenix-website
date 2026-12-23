@@ -179,6 +179,7 @@ import {
   faFire,
   faGamepad,
   faIndustry,
+  faSailboat,
   faTree,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -206,6 +207,7 @@ const ICONS: Record<string, IconDefinition> = {
   palworld: faEgg,
   enshrouded: faFire,
   satisfactory: faIndustry,
+  valheim: faSailboat,
 };
 
 const LOGIN = { link: '/profile', label: 'Anmelden' };
@@ -650,6 +652,13 @@ h2 {
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 1.25rem;
   margin-top: 1.25rem;
+}
+
+/* Two full rows instead of a single game in the second one */
+@media (min-width: 1001px) {
+  .games:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .game {
