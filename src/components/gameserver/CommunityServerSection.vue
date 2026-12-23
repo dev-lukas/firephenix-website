@@ -178,6 +178,7 @@ import {
   faEgg,
   faFire,
   faGamepad,
+  faIndustry,
   faTree,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -204,6 +205,7 @@ const ICONS: Record<string, IconDefinition> = {
   terraria: faTree,
   palworld: faEgg,
   enshrouded: faFire,
+  satisfactory: faIndustry,
 };
 
 const LOGIN = { link: '/profile', label: 'Anmelden' };
