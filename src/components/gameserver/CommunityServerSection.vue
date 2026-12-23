@@ -120,11 +120,11 @@
           class="game"
           :class="{
             chosen: ballot.includes(option.id),
-            'with-cover': coverFor(option.id),
+            'with-cover': optionCover(option.id),
           }"
           :style="
-            coverFor(option.id)
-              ? { '--cover': `url(${coverFor(option.id)})` }
+            optionCover(option.id)
+              ? { '--cover': `url(${optionCover(option.id)})` }
               : undefined
           "
           v-bind="
@@ -213,6 +213,8 @@ const ballot = ref<string[]>([]);
 
 const game = computed(() => data.value?.server.game ?? null);
 const cover = computed(() => coverFor(game.value?.id, game.value?.group));
+// Variants of a game without their own picture show the one of the game
+const optionCover = (id: string) => coverFor(id, data.value?.vote?.group?.id);
 const canVote = computed(() => !!data.value?.vote && data.value.me.can_vote);
 const options = computed<(GameOption & { votes?: number })[]>(
   () => data.value?.vote?.options ?? data.value?.options ?? []
@@ -415,8 +417,8 @@ onBeforeUnmount(() => {
   min-height: clamp(420px, 100vh - 560px, 620px);
   border: 0;
   background:
-    linear-gradient(0deg, rgba(11, 11, 11, 0.92), rgba(11, 11, 11, 0.25) 75%),
-    var(--cover) center / cover no-repeat;
+    linear-gradient(0deg, rgba(11, 11, 11, 0.92), rgba(11, 11, 11, 0.05) 75%),
+    var(--cover) center 30% / cover no-repeat;
 }
 
 h2 {
@@ -661,8 +663,9 @@ h2 {
 .game.with-cover {
   min-height: 280px;
   background:
-    linear-gradient(0deg, rgba(11, 11, 11, 0.95) 25%, rgba(11, 11, 11, 0.2)),
-    var(--cover) center / cover no-repeat;
+    linear-gradient(0deg, rgba(11, 11, 11, 0.95) 25%, rgba(11, 11, 11, 0.05)),
+    var(--cover) center 25% / cover no-repeat;
+  background-origin: border-box;
 }
 
 button.game {
@@ -714,6 +717,10 @@ button.game.chosen {
   color: #1a1000;
 }
 
+.with-cover .tick {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
 .chosen .tick {
   border-color: var(--clr-primary);
   background: var(--clr-primary);
@@ -753,6 +760,13 @@ button.game.chosen {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     padding: 1.25rem;
+  }
+
+  /* The text covers the whole picture here */
+  .hero.with-cover {
+    background:
+      linear-gradient(0deg, rgba(11, 11, 11, 0.92) 40%, rgba(11, 11, 11, 0.6)),
+      var(--cover) center / cover no-repeat;
   }
 
   .hero h2 {
