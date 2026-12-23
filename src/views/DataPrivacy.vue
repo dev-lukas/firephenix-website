@@ -287,6 +287,17 @@
         <li>Ermöglichung von erweiterten Community-Features (z.B. permanente Channel)</li>
         <li>Verwaltung von Berechtigungen und Rollen</li>
       </ul>
+      <h3>Minecraft-Verknüpfung und Abstimmungen</h3>
+      <p>
+        Wenn Sie freiwillig einen Minecraft-Account eintragen, übermitteln wir 
+        den eingegebenen Namen an die Mojang AB (Schweden), um den Account zu 
+        prüfen. Gespeichert werden Name, Account-ID und Skin, damit Sie auf 
+        unserem Minecraft-Server spielen können. Bestätigen Sie den Account 
+        nicht innerhalb von 7 Tagen, löschen wir diese Daten wieder. Ihr Browser baut dabei keine 
+        Verbindung zu Mojang auf. Bei Abstimmungen über den Community Server 
+        speichern wir Ihre Auswahl zusammen mit Ihrer Steam-ID. Andere Nutzer 
+        sehen nur die Summe der Stimmen.
+      </p>
       <h3>Rechtsgrundlage</h3>
       <p>
         Die Verarbeitung erfolgt auf Grundlage Ihrer ausdrücklichen Einwilligung 
@@ -306,6 +317,7 @@
       <ul>
         <li><strong>Steam-ID:</strong> Solange Ihr Benutzerkonto aktiv ist</li>
         <li><strong>TeamSpeak-/Discord-IDs:</strong> Bis zur Aufhebung der Verknüpfung</li>
+        <li><strong>Minecraft-Name, Account-ID und Skin:</strong> Bis zur Aufhebung der Verknüpfung</li>
         <li><strong>Nutzungsstatistiken:</strong> Solange Ihr Benutzerkonto aktiv ist</li>
         <li><strong>Session-Cookies:</strong> Bis zum Ende der Browser-Sitzung</li>
         <li><strong>Cookie-Einstellungen:</strong> 1 Jahr ab letztem Besuch</li>

@@ -73,6 +73,8 @@
         <p v-if="error && open === platform.id" class="step-error" role="alert">{{ error }}</p>
       </template>
     </SettingsRow>
+
+    <MinecraftConnection :member="platforms.some((entry) => entry.linked)" />
   </div>
 </template>
 
@@ -81,6 +83,7 @@ import { computed, ref } from 'vue';
 import { faCheck, faSync } from '@fortawesome/free-solid-svg-icons';
 import type { UserProfile } from '../../types/user';
 import BaseButton from '../base/BaseButton.vue';
+import MinecraftConnection from './MinecraftConnection.vue';
 import SettingsRow from './SettingsRow.vue';
 import { sendProfileRequest } from '../../services/profileApi';
 import { useToast } from '../../composables/useToast';

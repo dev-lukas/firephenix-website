@@ -116,6 +116,13 @@ const ACTIONS: Record<string, string> = {
   user_join_date_update: 'Beitrittsdatum geändert',
   special_achievement_grant: 'Errungenschaft vergeben',
   special_achievement_revoke: 'Errungenschaft entfernt',
+  community_set_game: 'Community Server gewechselt',
+  community_vote_start: 'Abstimmung gestartet',
+  community_vote_finish: 'Abstimmung ausgezählt',
+  community_vote_cancel: 'Abstimmung abgebrochen',
+  minecraft_block: 'Minecraft Account gesperrt',
+  minecraft_unblock: 'Minecraft Account entsperrt',
+  minecraft_remove: 'Minecraft Account entfernt',
 };
 
 type Times = { total_time: number; season_time: number };
@@ -155,6 +162,14 @@ const describeChange = ({
     case 'special_achievement_grant':
     case 'special_achievement_revoke':
       return String(summary.achievement_name ?? '');
+    case 'community_set_game':
+      return summary.after
+        ? `${summary.before ?? 'nichts'} → ${summary.after}`
+        : '';
+    case 'minecraft_block':
+    case 'minecraft_unblock':
+    case 'minecraft_remove':
+      return String(summary.minecraft_name ?? '');
     case 'steam_unlink':
     case 'ranking_ignore_role':
       return platformName(target.platform);

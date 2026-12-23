@@ -74,6 +74,10 @@
             v-model="adminPlayerId"
           />
           <AdminServer v-else-if="activeSection === 'admin-server'" />
+          <AdminCommunityServer
+            v-else-if="activeSection === 'admin-community'"
+            @open-player="openPlayer"
+          />
           <AdminLog
             v-else-if="activeSection === 'admin-log'"
             @open-player="openPlayer"
@@ -91,6 +95,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   faChartSimple,
   faClockRotateLeft,
+  faGamepad,
   faHeadset,
   faLink,
   faPalette,
@@ -102,6 +107,7 @@ import { countClaimable } from '../services/cosmetics';
 import { useToast } from '../composables/useToast';
 import type { UserProfile } from '../types/user';
 import BaseButton from '../components/base/BaseButton.vue';
+import AdminCommunityServer from '../components/profile/admin/AdminCommunityServer.vue';
 import AdminLog from '../components/profile/admin/AdminLog.vue';
 import AdminPlayers from '../components/profile/admin/AdminPlayers.vue';
 import AdminServer from '../components/profile/admin/AdminServer.vue';
@@ -133,6 +139,7 @@ const SECTIONS: Record<string, { title: string; intro?: string }> = {
   voice: { title: 'Voice' },
   admin: { title: 'Spieler' },
   'admin-server': { title: 'TTT Server' },
+  'admin-community': { title: 'Community Server' },
   'admin-log': {
     title: 'Verlauf',
     intro: 'Alles, was Admins geändert haben, das Neueste zuerst.',
@@ -174,6 +181,11 @@ const navGroups = computed<SideNavGroup[]>(() => {
       items: [
         { id: 'admin', label: 'Spieler', icon: faUsers },
         { id: 'admin-server', label: 'TTT Server', icon: faServer },
+        {
+          id: 'admin-community',
+          label: 'Community Server',
+          icon: faGamepad,
+        },
         { id: 'admin-log', label: 'Verlauf', icon: faClockRotateLeft },
       ],
     });

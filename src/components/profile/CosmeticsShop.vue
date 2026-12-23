@@ -44,7 +44,7 @@
               <template v-else-if="selectedState === 'claimable'">
                 <p class="status-help">
                   Für die Übergabe musst du <strong>gerade auf dem TTT Server online</strong> sein.
-                  <router-link to="/gameserver">Zum Server</router-link>
+                  <router-link to="/gameserver#ttt">Zum Server</router-link>
                 </p>
                 <button type="button" class="claim-button" :disabled="claiming" @click="claim">
                   <span v-if="claiming" class="spinner"></span>

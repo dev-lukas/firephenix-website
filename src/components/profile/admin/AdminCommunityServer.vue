@@ -1,0 +1,381 @@
+<template>
+  <p v-if="!data" class="muted" role="status">
+    {{ error || 'Wird geladen …' }}
+  </p>
+  <div v-else class="admin-community">
+    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <div class="grid">
+      <section class="card">
+        <h2>Spiel</h2>
+        <p class="muted">
+          {{ STATUS[data.server.status] }}, Spieler: {{ data.server.players }}.
+          Letzte Meldung:
+          {{
+            data.reported_at ? formatDate(data.reported_at, true) : 'noch keine'
+          }}
+        </p>
+        <ul>
+          <li v-for="game in data.games" :key="game.id">
+            <span>
+              <strong>{{ game.name }}</strong>
+              <small v-if="game.id === data.server.game?.id">Läuft</small>
+              <small v-else-if="game.id === data.desired_game">
+                Wird gestartet
+              </small>
+            </span>
+            <button
+              type="button"
+              :disabled="game.id === data.desired_game"
+              @click="
+                dialog = {
+                  title: `Zu ${game.name} wechseln?`,
+                  text: `Das laufende Spiel wird gespeichert und beendet.${playing}`,
+                  label: 'Wechseln',
+                  danger: data.server.players > 0,
+                  path: 'game',
+                  body: { game: game.id },
+                }
+              "
+            >
+              Wechseln
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Abstimmung</h2>
+        <template v-if="data.vote">
+          <p class="muted">
+            {{ data.vote.group?.name ?? 'Nächstes Spiel' }}:
+            {{ formatRemaining(data.vote.ends_at) }}, Teilnehmer:
+            {{ data.vote.voters }}
+          </p>
+          <ul>
+            <li v-for="option in data.vote.options" :key="option.id">
+              <strong>{{ option.name }}</strong>
+              <span class="muted">{{ option.votes }}</span>
+            </li>
+          </ul>
+          <div class="actions">
+            <button
+              type="button"
+              @click="
+                dialog = {
+                  title: 'Abstimmung jetzt auszählen?',
+                  text: 'Das Ergebnis gilt sofort, danach kann niemand mehr abstimmen.',
+                  label: 'Auszählen',
+                  path: 'vote',
+                  body: { action: 'finish' },
+                }
+              "
+            >
+              Jetzt auszählen
+            </button>
+            <button
+              type="button"
+              class="danger"
+              @click="
+                dialog = {
+                  title: 'Abstimmung abbrechen?',
+                  text: 'Alle Stimmen gehen verloren und das Spiel bleibt.',
+                  label: 'Abbrechen und verwerfen',
+                  danger: true,
+                  path: 'vote',
+                  body: { action: 'cancel' },
+                }
+              "
+            >
+              Abbrechen
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="muted">
+            Gerade läuft keine. {{ data.requests.count }} von
+            {{ data.requests.needed }} wollen eine.
+          </p>
+          <div class="actions">
+            <button
+              type="button"
+              :disabled="data.options.length < 2"
+              @click="
+                dialog = {
+                  title: 'Abstimmung starten?',
+                  text: 'Sie läuft drei Tage und das Gewinnerspiel startet danach von selbst.',
+                  label: 'Starten',
+                  path: 'vote',
+                  body: { action: 'start' },
+                }
+              "
+            >
+              Abstimmung starten
+            </button>
+          </div>
+        </template>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Minecraft Whitelist</h2>
+      <p v-if="!data.minecraft_accounts.length" class="muted">
+        Noch niemand hat einen Namen eingetragen.
+      </p>
+      <ul v-else>
+        <li v-for="account in data.minecraft_accounts" :key="account.steam_id">
+          <span>
+            <strong>{{ account.name }}</strong>
+            <small v-if="account.blocked" class="error">Gesperrt</small>
+            <small v-else-if="!account.confirmed">Noch nicht bestätigt</small>
+            <button
+              v-if="account.user_id"
+              type="button"
+              class="link"
+              @click="$emit('open-player', account.user_id)"
+            >
+              {{ account.user_name ?? `#${account.user_id}` }}
+            </button>
+          </span>
+          <span class="actions">
+            <button type="button" @click="askAccount(account)">
+              {{ account.blocked ? 'Entsperren' : 'Sperren' }}
+            </button>
+            <button
+              type="button"
+              class="danger"
+              @click="
+                dialog = {
+                  title: `${account.name} entfernen?`,
+                  text: 'Der Account fliegt von der Whitelist, kann aber neu eingetragen werden.',
+                  label: 'Entfernen',
+                  danger: true,
+                  path: 'minecraft',
+                  body: { action: 'remove', steam_id: account.steam_id },
+                }
+              "
+            >
+              Entfernen
+            </button>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <AdminDialog
+      v-if="dialog"
+      :title="dialog.title"
+      :confirm-label="dialog.label"
+      :danger="dialog.danger"
+      :submit="run"
+      @close="dialog = null"
+    >
+      <p class="muted">{{ dialog.text }}</p>
+    </AdminDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useToast } from '../../../composables/useToast';
+import { adminFetch, formatDate } from '../../../services/admin';
+import { formatRemaining } from '../../../services/communityServer';
+import type { AdminCommunityServer } from '../../../types/communityServer';
+import AdminDialog from './AdminDialog.vue';
+
+defineEmits<{ (e: 'open-player', id: number): void }>();
+
+interface Dialog {
+  title: string;
+  text: string;
+  label: string;
+  danger?: boolean;
+  path: 'game' | 'vote' | 'minecraft';
+  body: Record<string, unknown>;
+}
+
+const URL = '/api/admin/community-server';
+const REFRESH_MS = 15_000;
+const STATUS = {
+  online: 'Online',
+  starting: 'Startet gerade',
+  offline: 'Offline',
+};
+
+const { showToast } = useToast();
+const data = ref<AdminCommunityServer | null>(null);
+const error = ref('');
+const dialog = ref<Dialog | null>(null);
+
+const playing = computed(() => {
+  const count = data.value?.server.players ?? 0;
+  if (!count) return '';
+  return count === 1
+    ? ' Gerade spielt 1 Person, sie fliegt vom Server.'
+    : ` Gerade spielen ${count} Leute, sie fliegen vom Server.`;
+});
+
+const askAccount = (
+  account: AdminCommunityServer['minecraft_accounts'][number]
+) => {
+  dialog.value = {
+    title: `${account.name} ${account.blocked ? 'entsperren' : 'sperren'}?`,
+    text: account.blocked
+      ? 'Der Account kommt wieder auf die Whitelist.'
+      : 'Der Account fliegt von der Whitelist, und das Profil kann keinen anderen eintragen.',
+    label: account.blocked ? 'Entsperren' : 'Sperren',
+    danger: !account.blocked,
+    path: 'minecraft',
+    body: {
+      action: account.blocked ? 'unblock' : 'block',
+      steam_id: account.steam_id,
+    },
+  };
+};
+
+let latest = 0;
+const refresh = async () => {
+  const id = ++latest;
+  try {
+    const answer = await adminFetch<AdminCommunityServer>(URL);
+    if (id !== latest) return;
+    data.value = answer;
+    error.value = '';
+  } catch (reason) {
+    if (id === latest) error.value = (reason as Error).message;
+  }
+};
+
+const run = async () => {
+  const { path, body } = dialog.value!;
+  const answer = await adminFetch<AdminCommunityServer>(`${URL}/${path}`, body);
+  latest++;
+  data.value = answer;
+  showToast('Erledigt.');
+};
+
+let timer: number | undefined;
+onMounted(() => {
+  refresh();
+  timer = window.setInterval(refresh, REFRESH_MS);
+});
+onBeforeUnmount(() => window.clearInterval(timer));
+</script>
+
+<style scoped>
+.admin-community {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 1400px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.card {
+  padding: 1.5rem;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+}
+
+h2 {
+  color: var(--clr-text-primary);
+  font-size: 1.15rem;
+}
+
+.muted {
+  margin-top: 0.3rem;
+  color: var(--clr-muted);
+  line-height: 1.5;
+}
+
+.error {
+  color: var(--clr-danger);
+}
+
+ul {
+  margin-top: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 56px;
+  padding: 0.4rem 0;
+}
+
+li + li {
+  border-top: 1px solid var(--clr-line);
+}
+
+li strong {
+  color: var(--clr-text-primary);
+  font-weight: 600;
+}
+
+small {
+  margin-left: 0.6rem;
+  color: var(--clr-primary-light);
+  font-size: 0.88rem;
+}
+
+small.error {
+  color: var(--clr-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.card > .actions {
+  margin-top: 1rem;
+}
+
+button {
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--clr-border-strong);
+  border-radius: 8px;
+  background: var(--clr-surface-2);
+  color: var(--clr-text-primary);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--clr-primary);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.danger {
+  color: var(--clr-danger);
+}
+
+button.link {
+  border: 0;
+  background: none;
+  color: var(--clr-muted);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
