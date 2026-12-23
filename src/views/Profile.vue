@@ -69,7 +69,15 @@
               />
             </section>
           </div>
-          <AdminDashboard v-else-if="activeSection === 'admin'" />
+          <AdminPlayers
+            v-else-if="activeSection === 'admin'"
+            v-model="adminPlayerId"
+          />
+          <AdminServer v-else-if="activeSection === 'admin-server'" />
+          <AdminLog
+            v-else-if="activeSection === 'admin-log'"
+            @open-player="openPlayer"
+          />
         </section>
       </Transition>
     </PageLayout>
@@ -82,17 +90,21 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   faChartSimple,
+  faClockRotateLeft,
   faHeadset,
   faLink,
   faPalette,
-  faShieldAlt,
+  faServer,
+  faUsers,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuthStore } from '../services/auth';
 import { countClaimable } from '../services/cosmetics';
 import { useToast } from '../composables/useToast';
 import type { UserProfile } from '../types/user';
 import BaseButton from '../components/base/BaseButton.vue';
-import AdminDashboard from '../components/profile/AdminDashboard.vue';
+import AdminLog from '../components/profile/admin/AdminLog.vue';
+import AdminPlayers from '../components/profile/admin/AdminPlayers.vue';
+import AdminServer from '../components/profile/admin/AdminServer.vue';
 import ChannelCreation from '../components/profile/ChannelCreation.vue';
 import CosmeticsShop from '../components/profile/CosmeticsShop.vue';
 import Login from '../components/profile/Login.vue';
@@ -119,7 +131,12 @@ const SECTIONS: Record<string, { title: string; intro?: string }> = {
       'Verbinde deine Accounts, damit deine Zeit überall zählt und Belohnungen bei dir ankommen.',
   },
   voice: { title: 'Voice' },
-  admin: { title: 'Admin' },
+  admin: { title: 'Spieler' },
+  'admin-server': { title: 'TTT Server' },
+  'admin-log': {
+    title: 'Verlauf',
+    intro: 'Alles, was Admins geändert haben, das Neueste zuerst.',
+  },
 };
 
 const authStore = useAuthStore();
@@ -152,19 +169,33 @@ const navGroups = computed<SideNavGroup[]>(() => {
     },
   ];
   if (authStore.isAdmin) {
-    groups[1].items.push({ id: 'admin', label: 'Admin', icon: faShieldAlt });
+    groups.push({
+      label: 'Admin',
+      items: [
+        { id: 'admin', label: 'Spieler', icon: faUsers },
+        { id: 'admin-server', label: 'TTT Server', icon: faServer },
+        { id: 'admin-log', label: 'Verlauf', icon: faClockRotateLeft },
+      ],
+    });
   }
   return groups;
 });
 
 const isAvailable = (id: string) =>
-  Object.hasOwn(SECTIONS, id) && (id !== 'admin' || authStore.isAdmin);
+  Object.hasOwn(SECTIONS, id) && (!id.startsWith('admin') || authStore.isAdmin);
 
 const navigate = (id: string) => {
   if (!isAvailable(id) || id === activeSection.value) return;
   activeSection.value = id;
   window.location.hash = id;
   window.scrollTo({ top: 0, behavior: 'instant' });
+};
+
+// Kept here so the chosen player survives a look at the server or the history
+const adminPlayerId = ref<number | null>(null);
+const openPlayer = (id: number) => {
+  adminPlayerId.value = id;
+  navigate('admin');
 };
 
 const handleHashChange = () => {

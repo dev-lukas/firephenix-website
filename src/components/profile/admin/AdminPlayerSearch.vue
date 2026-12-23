@@ -1,240 +1,226 @@
 <template>
-  <section class="admin-panel">
-    <div class="section-header">
-      <div>
-        <p class="eyebrow">Spieler</p>
-        <h3>Spieler suchen</h3>
-      </div>
-      <div class="search-row">
-        <input
-          v-model="query"
-          class="admin-input"
-          type="search"
-          placeholder="Name, SteamID, Discord ID oder TeamSpeak ID"
-          @keyup.enter="searchPlayers"
-        />
-        <BaseButton
-          variant="primary"
-          :disabled="loading || query.trim().length < 2"
-          @click="searchPlayers"
-        >
-          <span v-if="loading" class="inline-spinner"></span>
-          Suchen
-        </BaseButton>
-      </div>
-    </div>
-
-    <LoadingSpinner v-if="loading" message="Spielersuche läuft..." />
-    <TransitionGroup v-else name="admin-list" tag="div" class="settings-list">
-      <button
-        v-for="player in players"
-        :key="player.id"
-        class="settings-item player-result"
-        type="button"
-        @click="$emit('select-player', player.id)"
-      >
-        <span>
-          <strong>{{ player.name }}</strong>
-          <small
-            >#{{ player.id }} · Level {{ player.level }} · Division
-            {{ player.division }}</small
-          >
-        </span>
-        <span v-if="player.ranking_disabled" class="status-pill danger"
-          >Ranking deaktiviert</span
-        >
-      </button>
-    </TransitionGroup>
-
-    <p
-      v-if="hasSearched && !loading && players.length === 0"
-      class="empty-state"
-    >
-      Keine Spieler gefunden.
+  <div class="search">
+    <label class="search-field">
+      <font-awesome-icon :icon="['fas', 'search']" />
+      <input
+        v-model="query"
+        type="search"
+        placeholder="Name oder ID"
+        aria-label="Spieler suchen"
+        autocomplete="off"
+        @keydown.enter.prevent
+      />
+    </label>
+    <SegmentedTabs
+      v-if="filterable"
+      v-model="filter"
+      :tabs="FILTERS"
+      label="Spieler filtern"
+    />
+    <p v-if="error" class="note error" role="alert">{{ error }}</p>
+    <p v-else-if="loaded && !visible.length" class="note">
+      {{ query.trim() ? 'Kein Spieler gefunden.' : 'Hier ist niemand.' }}
     </p>
-    <p v-if="error" class="error-state">{{ error }}</p>
-  </section>
+    <ul v-else :class="{ loading }">
+      <li v-for="player in visible" :key="player.id">
+        <button
+          type="button"
+          :class="{ active: player.id === selected }"
+          :aria-current="player.id === selected || undefined"
+          @click="$emit('select', player)"
+        >
+          <img :src="getLevelImage(player.level)" alt="" />
+          <span class="who">
+            <strong>{{ player.name }}</strong>
+            <small>
+              {{ formatLevel(player.level) }} ·
+              <span v-if="player.ranking_disabled" class="tag"
+                >ausgeschlossen</span
+              >
+              <template v-else>{{ formatLastSeen(player.last_seen) }}</template>
+            </small>
+          </span>
+        </button>
+      </li>
+    </ul>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import BaseButton from '../../base/BaseButton.vue';
-import LoadingSpinner from '../../base/LoadingSpinner.vue';
-import type { AdminFetch, PlayerSummary } from './types';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { adminFetch, formatLastSeen } from '../../../services/admin';
+import { formatLevel, getLevelImage } from '../../../services/format';
+import type { PlayerSummary } from '../../../types/admin';
+import SegmentedTabs from '../../base/SegmentedTabs.vue';
 
 const props = defineProps<{
-  adminFetch: AdminFetch;
+  selected?: number | null;
+  exclude?: number;
+  filterable?: boolean;
 }>();
 
-defineEmits<{
-  (e: 'select-player', id: number): void;
-}>();
+defineEmits<{ (e: 'select', player: PlayerSummary): void }>();
+
+const FILTERS = [
+  { id: 'all', label: 'Alle' },
+  { id: 'excluded', label: 'Ausgeschlossen' },
+];
 
 const query = ref('');
+const filter = ref('all');
 const players = ref<PlayerSummary[]>([]);
+const visible = computed(() =>
+  players.value.filter((player) => player.id !== props.exclude)
+);
 const loading = ref(false);
-const hasSearched = ref(false);
+const loaded = ref(false);
 const error = ref('');
 
-const searchPlayers = async () => {
-  hasSearched.value = true;
-  error.value = '';
-  if (query.value.trim().length < 2) {
-    players.value = [];
-    return;
-  }
+let request = 0;
+const load = async () => {
+  const current = ++request;
   loading.value = true;
   try {
-    const data = await props.adminFetch<{ players: PlayerSummary[] }>(
-      `/api/admin/players/search?q=${encodeURIComponent(query.value.trim())}`
+    const params = new URLSearchParams({ q: query.value.trim() });
+    if (filter.value !== 'all') params.set('filter', filter.value);
+    const data = await adminFetch<{ players: PlayerSummary[] }>(
+      `/api/admin/players/search?${params}`
     );
+    // A slow answer must not replace the result of a newer search
+    if (current !== request) return;
     players.value = data.players;
-  } catch (err) {
-    error.value = (err as Error).message;
+    error.value = '';
+  } catch (reason) {
+    if (current === request) error.value = (reason as Error).message;
   } finally {
-    loading.value = false;
+    if (current === request) {
+      loading.value = false;
+      loaded.value = true;
+    }
   }
 };
+
+let timer: number | undefined;
+watch(query, () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(load, 300);
+});
+watch(filter, load);
+onMounted(load);
+onBeforeUnmount(() => window.clearTimeout(timer));
+
+defineExpose({ reload: load });
 </script>
 
 <style scoped>
-.admin-panel {
-  background: var(--clr-surface-2);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  padding: 1.25rem;
-}
-
-.section-header {
+.search {
   display: grid;
-  gap: 1rem;
-  grid-template-columns: minmax(0, 0.8fr) minmax(280px, 1.2fr);
-  margin-bottom: 1rem;
-}
-
-.section-header h3,
-.eyebrow {
-  margin: 0;
-}
-
-.section-header h3 {
-  color: var(--clr-text-primary);
-}
-
-.eyebrow {
-  color: var(--clr-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.search-row {
-  align-items: center;
-  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.admin-input {
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--clr-transparent-middle);
+  border-radius: 10px;
   background: var(--clr-background);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
+  color: var(--clr-muted);
+}
+
+.search-field:focus-within {
+  border-color: var(--clr-primary-light);
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0 !important;
+  background: none;
   color: var(--clr-text-primary);
-  min-height: 42px;
-  padding: 0.75rem;
+  font: inherit;
+}
+
+.search :deep(.segmented) {
   width: 100%;
 }
 
-.settings-list {
-  display: grid;
-  gap: 0.75rem;
+.search :deep(.segmented button) {
+  flex: 1;
 }
 
-.settings-item {
-  align-items: center;
-  background: var(--clr-background);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  color: var(--clr-text-primary);
+ul {
+  list-style: none;
+  transition: opacity 0.15s ease;
+}
+
+ul.loading {
+  opacity: 0.55;
+}
+
+li button {
   display: flex;
-  justify-content: space-between;
-  padding: 1rem;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 58px;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--clr-text-primary);
+  font: inherit;
   text-align: left;
-}
-
-.player-result {
   cursor: pointer;
 }
 
-.settings-item small,
-.empty-state {
-  color: var(--clr-text-secondary);
+li button:hover {
+  background: var(--clr-transparent-light);
 }
 
-.status-pill {
-  border-radius: 999px;
-  font-size: 0.78rem;
-  padding: 0.25rem 0.6rem;
+li button.active {
+  background: var(--clr-primary-transparent);
+}
+
+li img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.who strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.status-pill.danger {
-  background: rgba(220, 53, 69, 0.16);
-  color: #ff8f9a;
+.who small {
+  color: var(--clr-muted);
+  font-size: 0.85rem;
 }
 
-.error-state {
-  color: #ff8f9a;
-  margin: 0;
+.tag {
+  color: var(--clr-danger);
 }
 
-.inline-spinner {
-  animation: admin-spin 0.8s linear infinite;
-  border: 2px solid rgba(255, 255, 255, 0.22);
-  border-radius: 50%;
-  border-top-color: var(--clr-primary-light);
-  display: inline-block;
-  height: 14px;
-  margin-right: 0.4rem;
-  width: 14px;
+.note {
+  padding: 1rem 0.7rem;
+  color: var(--clr-muted);
 }
 
-.admin-list-enter-active,
-.admin-list-leave-active {
-  transition: all 0.18s ease;
-}
-
-.admin-list-enter-from,
-.admin-list-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
-
-@keyframes admin-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (max-width: 760px) {
-  .section-header,
-  .search-row {
-    grid-template-columns: 1fr;
-  }
-
-  .settings-item {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.6rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-list-enter-active,
-  .admin-list-leave-active,
-  .inline-spinner {
-    animation: none;
-    transition: none;
-  }
+.error {
+  color: var(--clr-danger);
 }
 </style>
