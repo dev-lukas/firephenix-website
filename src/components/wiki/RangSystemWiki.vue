@@ -66,7 +66,10 @@ const REWARDS: Record<number, Reward[]> = {
   3: [{ platform: 'discord', text: 'Externe Sticker & Emojis benutzen' }],
   4: [{ platform: 'teamspeak', text: 'Anstupsen' }],
   5: [{ platform: 'teamspeak', text: '1 MB Avatar' }],
-  6: [{ platform: 'teamspeak', text: 'Temporären Channel erstellen' }],
+  6: [
+    { text: 'Spiel für den Community Server wählen' },
+    { platform: 'teamspeak', text: 'Temporären Channel erstellen' },
+  ],
   7: [{ platform: 'discord', text: 'Soundboard benutzen' }],
   8: [{ platform: 'discord', text: 'Server-Einladungen erstellen' }],
   9: [{ platform: 'teamspeak', text: 'VPN-Whitelist' }],

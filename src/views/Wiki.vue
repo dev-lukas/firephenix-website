@@ -19,6 +19,7 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   faChartSimple,
   faFileAlt,
+  faGamepad,
   faGavel,
   faPersonRifle,
   faQuestionCircle,
@@ -28,6 +29,7 @@ import {
 import PageHeader from '../components/base/PageHeader.vue';
 import PageLayout from '../components/base/PageLayout.vue';
 import SideNav from '../components/base/SideNav.vue';
+import CommunityServerWiki from '../components/wiki/CommunityServerWiki.vue';
 import GarrysModWiki from '../components/wiki/GarrysModWiki.vue';
 import PatchnotesWiki from '../components/wiki/PatchnotesWiki.vue';
 import RangSystemWiki from '../components/wiki/RangSystemWiki.vue';
@@ -42,6 +44,7 @@ const DEFAULT_TOPIC = 'rangsystem';
 const TOPICS: Record<string, { title: string; component: Component }> = {
   rangsystem: { title: 'Unser Rangsystem', component: RangSystemWiki },
   saison: { title: 'Season', component: SeasonWiki },
+  community: { title: 'Community Server', component: CommunityServerWiki },
   rules: { title: 'Server Regeln', component: RulesWiki },
   garry: { title: 'Counter-Strike Texturen installieren', component: GarrysModWiki },
   patchnotes: { title: 'Patchnotes', component: PatchnotesWiki },
@@ -60,6 +63,7 @@ const GROUPS = [
   {
     label: 'Server',
     items: [
+      { id: 'community', label: 'Community Server', icon: faGamepad },
       { id: 'rules', label: 'Server Regeln', icon: faGavel },
       { id: 'garry', label: 'Garrys Mod', icon: faPersonRifle },
       { id: 'patchnotes', label: 'Patchnotes', icon: faFileAlt },
