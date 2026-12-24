@@ -1,217 +1,145 @@
 <template>
-  <div class="chart-container">
-    <div class="chart-header">
-      <h3>Aktivitäts-Heatmap</h3>
+  <section class="heatmap">
+    <h3>{{ title }}</h3>
+    <div class="grid">
+      <template v-for="slot in SLOTS" :key="slot.id">
+        <span class="slot-label">{{ slot.label }}</span>
+        <span
+          v-for="day in DAYS"
+          :key="day.id"
+          class="cell"
+          :class="{ empty: !minutesAt(day.id, slot.id) }"
+          :style="{ '--strength': minutesAt(day.id, slot.id) / max }"
+          :data-tip="describe(day, slot)"
+          role="img"
+          :aria-label="describe(day, slot)"
+        ></span>
+      </template>
+      <span></span>
+      <span v-for="day in DAYS" :key="day.id" class="day-label">{{ day.short }}</span>
     </div>
-    <div class="chart-wrapper">
-      <canvas ref="chartRef"></canvas>
-    </div>
-  </div>
+  </section>
 </template>
 
-<script setup>
-import { ref, onMounted, defineProps, watch } from 'vue';
-import Chart from 'chart.js/auto';
+<script setup lang="ts">
+import { computed } from 'vue';
+import { WEEKDAYS } from '../../services/format';
 
-const props = defineProps({
-  heatmapData: {
-    type: Object,
-    required: true,
-  },
-});
+// The bot stores Python weekdays: 0 is Monday
+const DAYS = WEEKDAYS.map((name, index) => ({
+  id: String(index),
+  short: name.slice(0, 2),
+  name,
+}));
+const SLOTS = [
+  { id: 'morning', label: 'Morgens' },
+  { id: 'noon', label: 'Mittags' },
+  { id: 'evening', label: 'Abends' },
+  { id: 'night', label: 'Nachts' },
+];
 
-const chartRef = ref(null);
-let chart = null;
+const props = withDefaults(
+  defineProps<{
+    heatmapData: { data?: Record<string, object> };
+    title?: string;
+  }>(),
+  { title: 'Aktivität in der Woche' }
+);
 
-const createChart = () => {
-  if (!chartRef.value) return;
-  const ctx = chartRef.value.getContext('2d');
-  if (!ctx) return;
-
-  if (chart) {
-    chart.destroy();
-  }
-
-  const timeSlots = ['morning', 'noon', 'evening', 'night'];
-  const days = ['0', '1', '2', '3', '4', '5', '6'];
-  const dayLabels = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-  let totalMinutes = 0;
-  let maxMinutes = 0;
-  const allMinutes = [];
-
-  // Collect all minute values and calculate totals
-  days.forEach((day) => {
-    timeSlots.forEach((slot) => {
-      const minutes = Number(props.heatmapData.data[day]?.[slot]) || 0;
-      totalMinutes += minutes;
-      maxMinutes = Math.max(maxMinutes, minutes);
-      allMinutes.push(minutes);
-    });
-  });
-
-  const data = timeSlots
-    .map((slot, i) =>
-      days.map((day, j) => {
-        const minutes = Number(props.heatmapData.data[day]?.[slot]) || 0;
-        const percentageOfTotal = totalMinutes > 0 ? (minutes / totalMinutes) * 100 : 0;
-        const relativeIntensity = maxMinutes > 0 ? (minutes / maxMinutes) * 100 : 0;
-        
-        return {
-          x: j,
-          y: i,
-          v: percentageOfTotal, // Keep original percentage for tooltip
-          intensity: relativeIntensity, // New property for dynamic brightness
-          minutes: minutes,
-        };
-      })
-    )
-    .flat();
-
-  chart = new Chart(ctx, {
-    type: 'scatter',
-    data: {
-      datasets: [
-        {
-          data: data,          backgroundColor: (context) => {
-            const intensity = context.raw.intensity;
-            // Use dynamic scaling: minimum alpha of 0.1, maximum of 0.9
-            // This ensures the highest value is always bright (0.9) and there's good contrast
-            const minAlpha = 0.1;
-            const maxAlpha = 0.9;
-            const alpha = intensity > 0 ? minAlpha + (intensity / 100) * (maxAlpha - minAlpha) : 0.05;
-            return `rgba(249, 133, 0, ${alpha})`;
-          },
-          pointRadius: 12,
-          pointHoverRadius: 14,
-          pointStyle: 'rect',
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: {
-        padding: {
-          top: 20,
-          right: 20,
-          bottom: 20,
-          left: 20,
-        },
-      },
-      scales: {
-        y: {
-          reverse: true,
-          offset: false,
-          beginAtZero: true,
-          ticks: {
-            callback: (value) => {
-              const labels = {
-                0: 'Morgens',
-                1: 'Mittags',
-                2: 'Abends',
-                3: 'Nachts',
-              };
-              return labels[value];
-            },
-            color: '#FFFFFF',
-            padding: 10,
-          },
-          grid: {
-            display: false,
-          },
-        },
-        x: {
-          offset: false,
-          beginAtZero: true,
-          ticks: {
-            callback: (value) => dayLabels[value],
-            color: '#FFFFFF',
-            padding: 10,
-          },
-          grid: {
-            display: false,
-          },
-        },
-      },
-      plugins: {
-        legend: {
-          display: false,
-        },
-        tooltip: {
-          callbacks: {
-            label: (context) => {
-              const percentage = Math.round(context.raw.v * 10) / 10;
-              return `${percentage}%`;
-            },
-          },
-          backgroundColor: '#1a1a1a',
-          titleColor: '#FFFFFF',
-          bodyColor: '#FFFFFF',
-          borderColor: 'rgba(249, 133, 0, 0.1)',
-          borderWidth: 1,
-        },
-      },
-    },
-  });
+const minutesAt = (day: string, slot: string): number => {
+  const values = props.heatmapData.data?.[day] as
+    | Record<string, number | string>
+    | undefined;
+  return Number(values?.[slot]) || 0;
 };
 
-onMounted(() => {
-  createChart();
-});
+const all = computed(() =>
+  DAYS.flatMap((day) => SLOTS.map((slot) => minutesAt(day.id, slot.id)))
+);
+const max = computed(() => Math.max(1, ...all.value));
+const total = computed(() => all.value.reduce((sum, minutes) => sum + minutes, 0));
 
-watch(() => props.heatmapData, (newData) => {
-  if (newData && newData.data) {
-    createChart();
-  }
-}, { deep: true });
+const describe = (day: (typeof DAYS)[number], slot: (typeof SLOTS)[number]) => {
+  const share = total.value
+    ? (minutesAt(day.id, slot.id) / total.value) * 100
+    : 0;
+  return `${day.name} ${slot.label.toLowerCase()}: ${share.toLocaleString('de-DE', {
+    maximumFractionDigits: 1,
+  })} % der Zeit`;
+};
 </script>
 
 <style scoped>
-.chart-container {
+.heatmap {
+  padding: 1.5rem;
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 12px;
-  padding: 1.5rem 1.5rem 2.5rem;
-  margin-bottom: 2rem;
-  overflow: hidden;
-  z-index: 1;
-  position: relative;
+  border-radius: 16px;
 }
 
-.chart-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-.chart-header h3 {
+h3 {
+  margin-bottom: 1.25rem;
   color: var(--clr-text-primary);
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+
+.slot-label,
+.day-label {
+  color: var(--clr-muted);
+  font-size: 0.87rem;
+}
+
+.slot-label {
+  padding-right: 0.6rem;
+}
+
+.day-label {
+  padding-top: 0.3rem;
   text-align: center;
 }
 
-.chart-wrapper {
-  height: 300px;
-  width: 100%;
+.cell {
   position: relative;
-  background: transparent;
-  padding: 1rem;
+  height: 38px;
+  border-radius: 6px;
+  background: rgba(249, 133, 0, calc(0.12 + var(--strength) * 0.83));
 }
 
-@media (max-width: 768px) {
-  .chart-container {
-    padding: 1rem;
-  }
+.cell.empty {
+  background: var(--clr-surface-2);
+}
 
-  .chart-wrapper {
-    height: 200px;
-    padding: 0;
-  }
+.cell:hover {
+  outline: 2px solid var(--clr-primary-light);
+}
 
-  :deep(.chart-js-tooltip) {
-    font-size: 12px;
-  }
+.cell:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 2;
+  padding: 0.35rem 0.65rem;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  background: var(--clr-background);
+  color: var(--clr-text-primary);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cell:nth-child(8n):hover::after,
+.cell:nth-child(8n - 1):hover::after {
+  right: 0;
+  left: auto;
+  transform: none;
 }
 </style>

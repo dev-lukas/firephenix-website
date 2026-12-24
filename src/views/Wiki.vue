@@ -1,179 +1,124 @@
 <template>
-  <div class="wiki-page">
-    <h1 class="page-title">Wissenswert</h1>
-    <div class="wiki-tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        class="tab-button"
-        :class="{ active: activeTab === tab.id }"
-        @click="navigateToTab(tab.id)"
-      >
-        <font-awesome-icon :icon="tab.icon" class="button-icon" />
-        <span>{{ tab.name }}</span>
-      </button>
-    </div>
+  <PageLayout>
+    <template #sidebar>
+      <SideNav :groups="GROUPS" :active="activeTab" label="Themen" @navigate="navigate" />
+    </template>
 
-    <div class="tab-content">
-      <RulesWiki v-if="activeTab === 'rules'" />
-      <RangSystemWiki v-if="activeTab === 'rangsystem'" />
-      <SaisonWiki v-if="activeTab === 'saison'" />
-      <GarrysModWiki v-if="activeTab === 'garry'" />
-      <TeamWiki v-if="activeTab === 'team'" />
-      <PatchnotesWiki v-if="activeTab === 'patchnotes'" />
-      <SupportWiki v-if="activeTab === 'faq'" />
-    </div>
-  </div>
+    <Transition name="page" mode="out-in">
+      <article :key="activeTab" class="wiki-article">
+        <PageHeader :title="topic.title" />
+        <component :is="topic.component" />
+      </article>
+    </Transition>
+  </PageLayout>
 </template>
 
-<script setup>
-import { ref, onMounted, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
-import RulesWiki from '../components/wiki/RulesWiki.vue';
-import RangSystemWiki from '../components/wiki/RangSystemWiki.vue';
-import SaisonWiki from '../components/wiki/SeasonWiki.vue';
+<script setup lang="ts">
+import { computed, type Component } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  faChartSimple,
+  faFileAlt,
+  faGamepad,
+  faGavel,
+  faPersonRifle,
+  faQuestionCircle,
+  faRankingStar,
+  faUsers,
+} from '@fortawesome/free-solid-svg-icons';
+import PageHeader from '../components/base/PageHeader.vue';
+import PageLayout from '../components/base/PageLayout.vue';
+import SideNav from '../components/base/SideNav.vue';
+import CommunityServerWiki from '../components/wiki/CommunityServerWiki.vue';
 import GarrysModWiki from '../components/wiki/GarrysModWiki.vue';
+import PatchnotesWiki from '../components/wiki/PatchnotesWiki.vue';
+import RangSystemWiki from '../components/wiki/RangSystemWiki.vue';
+import RulesWiki from '../components/wiki/RulesWiki.vue';
+import SeasonWiki from '../components/wiki/SeasonWiki.vue';
 import SupportWiki from '../components/wiki/SupportWiki.vue';
 import TeamWiki from '../components/wiki/TeamWiki.vue';
-import PatchnotesWiki from '../components/wiki/PatchnotesWiki.vue';
 
-const router = useRouter();
-const route = useRoute();
-const activeTab = ref('rangsystem');
+const DEFAULT_TOPIC = 'rangsystem';
 
-const tabs = [
-  { id: 'rules', name: 'Server Regeln', icon: ['fas', 'fa-gavel'] },
-  { id: 'rangsystem', name: 'Rangsystem', icon: ['fas', 'fa-ranking-star'] },
-  { id: 'saison', name: 'Season', icon: ['fas', 'fa-chart-simple'] },
-  { id: 'garry', name: 'Garrys Mod', icon: ['fas', 'fa-person-rifle'] },
-  { id: 'patchnotes', name: 'Patchnotes', icon: ['fas', 'fa-file-alt'] },
-  { id: 'team', name: 'Team', icon: ['fas', 'fa-users'] },
-  { id: 'faq', name: 'Support & FAQ', icon: ['fas', 'question-circle'] },
-];
-
-const navigateToTab = (tabId) => {
-  router.push({ path: '/wiki', query: { tab: tabId } });
+// The ids are used in links like /wiki?tab=saison
+const TOPICS: Record<string, { title: string; component: Component }> = {
+  rangsystem: { title: 'Unser Rangsystem', component: RangSystemWiki },
+  saison: { title: 'Season', component: SeasonWiki },
+  community: { title: 'Community Server', component: CommunityServerWiki },
+  rules: { title: 'Server Regeln', component: RulesWiki },
+  garry: { title: 'Counter-Strike Texturen installieren', component: GarrysModWiki },
+  patchnotes: { title: 'Patchnotes', component: PatchnotesWiki },
+  team: { title: 'Unser Team', component: TeamWiki },
+  faq: { title: 'Support & FAQ', component: SupportWiki },
 };
 
-watch(() => route.query.tab, (newTab) => {
-  if (newTab && tabs.some(tab => tab.id === newTab)) {
-    activeTab.value = newTab;
-  }
-}, { immediate: true });
+const GROUPS = [
+  {
+    label: 'Ränge und Belohnungen',
+    items: [
+      { id: 'rangsystem', label: 'Rangsystem', icon: faRankingStar },
+      { id: 'saison', label: 'Season', icon: faChartSimple },
+    ],
+  },
+  {
+    label: 'Server',
+    items: [
+      { id: 'community', label: 'Community Server', icon: faGamepad },
+      { id: 'rules', label: 'Server Regeln', icon: faGavel },
+      { id: 'garry', label: 'Garrys Mod', icon: faPersonRifle },
+      { id: 'patchnotes', label: 'Patchnotes', icon: faFileAlt },
+    ],
+  },
+  {
+    label: 'Hilfe',
+    items: [
+      { id: 'team', label: 'Team', icon: faUsers },
+      { id: 'faq', label: 'Support & FAQ', icon: faQuestionCircle },
+    ],
+  },
+];
 
-onMounted(() => {
-  const tabFromUrl = route.query.tab;
-  if (tabFromUrl && tabs.some(tab => tab.id === tabFromUrl)) {
-    activeTab.value = tabFromUrl;
-  } else {
-    navigateToTab(activeTab.value);
-  }
+const route = useRoute();
+const router = useRouter();
+
+const activeTab = computed(() => {
+  const tab = String(route.query.tab ?? '');
+  return Object.keys(TOPICS).includes(tab) ? tab : DEFAULT_TOPIC;
 });
+const topic = computed(() => TOPICS[activeTab.value]);
+
+const navigate = (tab: string) => {
+  router.push({ path: '/wiki', query: { tab } });
+  window.scrollTo({ top: 0 });
+};
 </script>
 
 <style scoped>
-.wiki-page {
-  min-height: 100vh;
-  background-color: var(--clr-background);
-  padding: 40px 40px 40px;
-  color: var(--clr-text-secondary);
-}
-
-.page-title {
-  font-size: 2.5rem;
-  color: var(--clr-text-primary);
-  margin-bottom: 2rem;
-  text-align: center;
-}
-
-.wiki-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem; 
-  margin-bottom: 2.5rem;
-  border-bottom: 2px solid var(--clr-border);
-  padding-bottom: 1rem;
-}
-
-.tab-button {
-  background: transparent;
-  border: none;
-  border-bottom: 3px solid transparent; 
-  border-radius: 6px 6px 0 0;
-  padding: 0.8rem 1.5rem;
-  color: var(--clr-text-secondary);
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-}
-
-.tab-button:hover {
-  background: var(--clr-transparent-light);
-  color: var(--clr-text-primary);
-}
-
-.tab-button.active {
-  color: var(--clr-primary);
-  border-bottom-color: var(--clr-primary);
-}
-
-.button-icon {
-  font-size: 1.1rem;
-}
-
-.tab-content {
-  background: var(--clr-surface);
-  border-radius: 12px;
-  padding: 2rem;
-  border: 1px solid var(--clr-border);
-  z-index: 1;
-  position: relative;
-}
-
-.tab-content h2 {
-  color: var(--clr-text-primary);
-  margin-bottom: 1rem;
-  font-size: 1.8rem;
-  border-bottom: 1px solid var(--clr-primary-transparent);
-  padding-bottom: 0.5rem;
-}
-
-.tab-content h3 {
-  color: var(--clr-text-primary);
-  margin-top: 2.5rem;
-  margin-bottom: 2.5rem;
-  font-size: 1.1rem;
-}
-
-.tab-content p {
+.wiki-article {
+  color: #c4c4c4;
   line-height: 1.6;
-  font-size: 1rem;
 }
 
-@media (max-width: 768px) {
-  .wiki-page {
-    padding: 92px 20px 40px;
-  }
-  .wiki-tabs {
-    flex-wrap: wrap; 
-    justify-content: flex-start;
-    gap: 0.5rem;
-  }
-  .tab-button {
-    flex-grow: 1; 
-    justify-content: center;
-    min-width: 120px; 
-  }
-  .tab-content {
-    padding: 1.5rem;
-  }
-  .tab-content h2 {
-    font-size: 1.5rem;
-  }
+/* :where keeps these defaults weaker than the styles of each topic */
+:where(.wiki-article) :deep(h2) {
+  margin: 2.25rem 0 0.9rem;
+  color: var(--clr-text-primary);
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+:where(.wiki-article) :deep(h3) {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--clr-text-primary);
+  font-size: 1.08rem;
+}
+
+:where(.wiki-article) :deep(p) {
+  max-width: 75ch;
+  margin-bottom: 1rem;
+}
+
+.wiki-article :deep(p a) {
+  color: var(--clr-primary-light);
 }
 </style>

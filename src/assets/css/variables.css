@@ -17,6 +17,13 @@
 
   --clr-text-primary: #ffffff;
   --clr-text-secondary: #999;
+  --clr-muted: #a6a6a6;
+  --clr-line: rgba(255, 255, 255, 0.07);
+  --clr-success: #4fbf7b;
+  --clr-danger: #ff7b6b;
+  --clr-place-1: #e3c28a;
+  --clr-place-2: #bcc4cc;
+  --clr-place-3: #b98263;
   
   --clr-white: #ffffff;
   --clr-white-light: rgba(255, 255, 255, 0.9);

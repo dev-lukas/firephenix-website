@@ -1,182 +1,172 @@
 <template>
-  <div class="player-header">
-    <div class="player-info">
-      <h1 class="player-name">{{ name }}</h1>
+  <header class="player-header" :style="{ '--rank-color': bestRank?.color ?? 'transparent' }">
+    <div class="badge"><img :src="getLevelImage(player.level)" alt="" /></div>
+    <div class="text">
+      <h1>{{ player.name }}</h1>
+      <p class="rank">
+        {{ formatLevel(player.level) }}
+        <template v-if="rank"><img :src="rank.image" alt="" />{{ rank.name }}</template>
+      </p>
+      <p v-if="player.created_at" class="since">
+        Mitglied seit {{ memberSince }}, {{ daysSince }} Tage dabei
+      </p>
     </div>
-    <div class="player-avatars">
-      <div class="player-avatar" :class="getRankGlowClass(bestDivision)">
-        <base-box elevated>
-          <img :src="getLevelImage(level)" :alt="name" />
-        </base-box>
-        <div class="level-badge">
-          <span v-if="level <= 20" class="level-text">Level {{ level }}</span>
-          <span v-if="level > 20" class="level-text">Prestige {{ getRomanTimeString(level - 20 ) }}</span>
-        </div>
-      </div>
-      <div class="player-rank" :class="getRankGlowClass(bestDivision)">
-        <base-box elevated>
-          <img :src="getRankImage(division)" :alt="`Division ${division}`" />
-        </base-box>
-        <div class="rank-badge">
-          <span class="rank-text">{{ getRankName(division) }}</span>
-        </div>
-      </div>
-    </div>
-  </div>
+    <p v-if="player.rank <= TOP_TEN" class="percentile place" :class="`place-${player.rank}`">
+      <strong><font-awesome-icon :icon="['fas', player.rank === 1 ? 'crown' : 'trophy']" /> Platz {{ player.rank }}</strong>
+      aller Zeiten
+    </p>
+    <p v-else class="percentile"><strong>Top {{ percentile }} %</strong> aller Spieler</p>
+  </header>
 </template>
 
-<script setup>
-import BaseBox from '../base/BaseBox.vue';
-import { getRomanTimeString } from '../../services/romanTimeString';
+<script setup lang="ts">
 import { computed } from 'vue';
+import type { Player } from '../../types/player';
+import { getRank } from '../../services/cosmetics';
+import { formatLevel, getLevelImage } from '../../services/format';
 
-defineProps({
-  name: {
-    type: String,
-    required: true,
-  },
-  level: {
-    type: Number,
-    required: true,
-  },
-  division: {
-    type: Number,
-    required: true,
-  },
-  bestDivision: {
-    type: Number,
-    required: true,
-  },
-});
+const TOP_TEN = 10;
 
-const getLevelImage = (level) => {
-  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
-};
+const props = defineProps<{ player: Player }>();
 
-const getRankImage = (division) => {
-  const ranks = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'phoenix'];
-  const index = Math.min(Math.max(0, division - 1), 5);
-  return new URL(`../../assets/images/ranks/${ranks[index]}.webp`, import.meta.url).href;
-};
-
-const getRankName = (division) => {
-  const ranks = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Phoenix'];
-  const index = Math.min(Math.max(0, division - 1), 5);
-  return ranks[index];
-};
-
-const getRankGlowClass = (division) => {
-  if (division <= 0) return '';
-  return `rank-glow division-${division}`;
-};
+const rank = computed(() => getRank(Number(props.player.division)));
+const bestRank = computed(() => getRank(props.player.best_division_achieved));
+const percentile = computed(() =>
+  props.player.rank_percentage.toLocaleString('de-DE', { maximumFractionDigits: 1 })
+);
+const memberSince = computed(() =>
+  new Date(props.player.created_at ?? 0).toLocaleDateString('de-DE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+);
+const daysSince = computed(() =>
+  Math.floor((Date.now() - new Date(props.player.created_at ?? 0).getTime()) / 86400000)
+);
 </script>
 
 <style scoped>
 .player-header {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2rem;
-  padding: 2rem;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.25rem;
+  padding: 1.5rem;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--rank-color) 16%, var(--clr-surface)),
+    var(--clr-surface) 55%
+  );
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
 }
 
-.player-avatars {
-  display: flex;
-  gap: 2rem;
-  align-items: center;
-}
-
-.rank-glow {
-  position: relative;
+.badge {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 1px solid color-mix(in srgb, var(--rank-color) 60%, transparent);
   border-radius: 20px;
-  transition: box-shadow 0.3s ease;
+  background: var(--clr-surface-2);
+  box-shadow: 0 0 28px -6px var(--rank-color);
 }
 
-
-.division-1 {
-  box-shadow: 0 0 20px rgba(138, 73, 3, 0.872);
+.badge img {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
 }
 
-.division-2 {
-  box-shadow: 0 0 20px rgba(192, 192, 192, 0.872); 
+.text {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
-.division-3 {
-  box-shadow: 0 0 20px rgba(255, 215, 0, 0.872); 
-}
-
-.division-4 {
-  box-shadow: 0 0 20px rgba(1, 108, 133, 0.872);
-}
-
-.division-5 {
-  box-shadow: 0 0 20px rgba(126, 12, 255, 0.872);
-}
-
-.division-6 {
-  box-shadow: 0 0 20px rgba(255, 89, 0, 0.872);
-}
-
-.player-avatar, .player-rank {
-  position: relative;
-}
-
-.player-avatar img, .player-rank img {
-  width: 120px;
-  height: 120px;
-  border-radius: 12px;
-}
-
-.level-badge, .rank-badge {
-  position: absolute;
-  bottom: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--clr-primary);
-  color: var( --clr-text-primary);
-  z-index: 2;
-  padding: 0.3rem 1rem;
-  border-radius: 20px;
-  text-align: center;
-  min-width: 100px;
-}
-
-.level-text, .rank-text {
-  font-size: 0.9rem;
-  font-weight: 600;
-  display: block;
-  text-align: center;
-}
-
-.player-info {
-  text-align: center;
-}
-
-.player-name {
-  font-size: 2rem;
-  font-weight: 600;
+h1 {
   color: var(--clr-text-primary);
-  margin: 0;
+  font-size: 1.9rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  color: var(--clr-text-primary);
+}
+
+.rank img {
+  width: 28px;
+  height: 28px;
+  margin-left: 0.6rem;
+  object-fit: contain;
+}
+
+.since,
+.percentile {
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+}
+
+.since {
+  margin-top: 0.3rem;
+}
+
+.percentile strong {
+  display: block;
+  color: var(--clr-primary-light);
+  font-size: 1.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.percentile.place {
+  --metal: var(--clr-primary-light);
+
+  font-size: 1.05rem;
+}
+
+.place strong {
+  color: var(--metal);
+  font-size: 2.4rem;
+}
+
+.percentile.place-1 {
+  --metal: var(--clr-place-1);
+}
+
+.percentile.place-2 {
+  --metal: var(--clr-place-2);
+}
+
+.percentile.place-3 {
+  --metal: var(--clr-place-3);
+}
+
+@media (max-width: 600px) {
   .player-header {
-    padding: 1.5rem;
-    gap: 1rem;
+    padding: 1.1rem;
   }
 
-  .player-avatars {
-    flex-direction: column;
-    gap: 1.5rem;
+  .badge {
+    width: 84px;
+    height: 84px;
   }
 
-  .player-avatar img, .player-rank img {
-    width: 100px;
-    height: 100px;
+  .badge img {
+    width: 68px;
+    height: 68px;
   }
 
-  .player-name {
+  .text {
+    flex-basis: 160px;
+  }
+
+  h1 {
     font-size: 1.5rem;
   }
 }

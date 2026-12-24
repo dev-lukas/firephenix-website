@@ -14,7 +14,7 @@
             class="close-button"
             @click="$emit('update:modelValue', false)"
           >
-            <i class="fas fa-times"></i>
+            <font-awesome-icon :icon="['fas', 'times']" />
           </button>
         </div>
 

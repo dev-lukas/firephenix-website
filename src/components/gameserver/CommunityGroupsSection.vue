@@ -1,9 +1,8 @@
 <template>
-  <BaseSection class="community-groups-section">
-    <div class="groups-header">
-      <h2>Community</h2>
-      <p>Gruppen, Organisationen und Inhalte außerhalb unserer eigenen Plattformen.</p>
-    </div>
+  <div class="community-groups-section">
+    <p class="groups-intro">
+      Gruppen, Organisationen und Inhalte außerhalb unserer eigenen Plattformen.
+    </p>
 
     <div class="groups-list">
       <article
@@ -105,12 +104,11 @@
         <BaseButton variant="primary" @click="showRequestModal = false">Schließen</BaseButton>
       </template>
     </BaseModal>
-  </BaseSection>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import BaseSection from '../base/BaseSection.vue';
 import BaseButton from '../base/BaseButton.vue';
 import BaseModal from '../base/BaseModal.vue';
 import steamCommunityImage from '../../assets/images/communities/steam.webp';
@@ -208,35 +206,17 @@ const openGroupModal = (group: CommunityGroup) => {
 </script>
 
 <style scoped>
-.community-groups-section {
-  padding-top: 2rem;
-}
-
-.groups-header {
-  max-width: 760px;
-  margin: 0 auto 2rem;
-  text-align: center;
-}
-
-.groups-header h2 {
-  color: var(--clr-text-primary);
-  font-size: 2rem;
-  margin: 0 0 0.75rem;
-}
-
-.groups-header p {
-  color: var(--clr-text-secondary);
-  font-size: 1.05rem;
-  line-height: 1.6;
-  margin: 0;
+.groups-intro {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+  color: var(--clr-muted);
+  line-height: 1.5;
 }
 
 .groups-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.25rem;
-  max-width: 1120px;
-  margin: 0 auto;
 }
 
 .community-request {
@@ -244,13 +224,11 @@ const openGroupModal = (group: CommunityGroup) => {
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
-  max-width: 1120px;
-  margin: 1.25rem auto 0;
+  margin-top: 1.25rem;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--clr-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--clr-surface);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
 }
 
 .request-copy {
@@ -294,9 +272,8 @@ const openGroupModal = (group: CommunityGroup) => {
   isolation: isolate;
   background: linear-gradient(135deg, rgba(220, 38, 38, 0.22), rgba(37, 99, 235, 0.18));
   border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  padding: 2rem;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
+  border-radius: 16px;
+  padding: 1.5rem;
 }
 
 .group-card-bg {
@@ -318,22 +295,10 @@ const openGroupModal = (group: CommunityGroup) => {
     linear-gradient(180deg, rgba(12, 17, 24, 0.18), rgba(12, 17, 24, 0.42));
 }
 
-.group-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0));
-  pointer-events: none;
-}
-
 /* icy variant (Abschluss-Aram) — frost instead of fire */
 .group-card.ice {
   background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.18));
   border-color: rgba(125, 211, 252, 0.28);
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.22),
-    0 0 30px rgba(56, 189, 248, 0.14);
 }
 
 .group-card.ice::before {
@@ -372,12 +337,12 @@ const openGroupModal = (group: CommunityGroup) => {
 }
 
 .group-icon {
-  width: 58px;
-  height: 58px;
-  flex: 0 0 58px;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 12px;
   background: rgba(12, 17, 24, 0.72);
   color: var(--clr-primary-light);
   border: 1px solid var(--clr-border-strong);
@@ -388,23 +353,20 @@ const openGroupModal = (group: CommunityGroup) => {
 .group-platform {
   margin: 0 0 0.25rem;
   color: var(--clr-primary-light);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.92rem;
 }
 
 .group-card h3 {
   color: var(--clr-text-primary);
   margin: 0 0 0.45rem;
-  font-size: 1.65rem;
+  font-size: 1.3rem;
 }
 
 .group-description {
-  color: var(--clr-text-secondary);
+  color: #d0d0d0;
   margin: 0;
   line-height: 1.55;
-  font-size: 1.02rem;
+  font-size: 0.97rem;
 }
 
 .group-link {
@@ -417,11 +379,13 @@ const openGroupModal = (group: CommunityGroup) => {
   flex: 0 0 auto;
   margin-top: auto;
   padding: 0.65rem 0.9rem;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--clr-border-strong);
   color: var(--clr-text-primary);
   background: rgba(12, 17, 24, 0.7);
-  text-decoration: none;
+  font-family: inherit;
+  font-size: 0.97rem;
+  cursor: pointer;
   transition: all 0.2s ease;
   backdrop-filter: blur(8px);
 }
@@ -429,7 +393,6 @@ const openGroupModal = (group: CommunityGroup) => {
 .group-link:hover {
   color: var(--clr-primary-light);
   background: var(--clr-primary-transparent);
-  transform: translateY(-2px);
 }
 
 .group-modal-content {
@@ -447,7 +410,7 @@ const openGroupModal = (group: CommunityGroup) => {
   height: 64px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid var(--clr-border-strong);
   background:
     radial-gradient(circle at 50% 35%, rgba(249, 133, 0, 0.26), transparent 58%),
@@ -459,10 +422,7 @@ const openGroupModal = (group: CommunityGroup) => {
 .group-modal-eyebrow {
   margin: 0;
   color: var(--clr-primary-light);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.92rem;
 }
 
 .group-modal-content h3 {
@@ -483,15 +443,13 @@ const openGroupModal = (group: CommunityGroup) => {
   margin-top: 0.5rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--clr-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--clr-surface-3);
 }
 
 .group-modal-contact span {
   color: var(--clr-text-secondary);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.87rem;
 }
 
 .group-modal-contact strong {
@@ -519,7 +477,7 @@ const openGroupModal = (group: CommunityGroup) => {
   gap: 0.5rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--clr-border-strong);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--clr-text-primary);
   background: rgba(249, 133, 0, 0.12);
   text-decoration: none;
@@ -529,7 +487,22 @@ const openGroupModal = (group: CommunityGroup) => {
 .mail-link:hover {
   color: var(--clr-primary-light);
   background: var(--clr-primary-transparent);
-  transform: translateY(-1px);
+}
+
+@media (min-width: 1600px) {
+  .group-card {
+    min-height: clamp(260px, 50vh - 190px, 360px);
+  }
+
+  .group-card h3 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .groups-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 860px) {
@@ -554,7 +527,7 @@ const openGroupModal = (group: CommunityGroup) => {
 @media (max-width: 640px) {
   .group-card {
     align-items: stretch;
-    min-height: 260px;
+    min-height: 210px;
     padding: 1.25rem;
   }
 
@@ -563,7 +536,7 @@ const openGroupModal = (group: CommunityGroup) => {
   }
 
   .group-card h3 {
-    font-size: 1.35rem;
+    font-size: 1.25rem;
   }
 
   .group-link {

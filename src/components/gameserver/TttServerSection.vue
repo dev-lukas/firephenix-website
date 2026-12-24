@@ -1,119 +1,89 @@
 <template>
-  <BaseSection class="ttt-server-section">
-    <section class="cinematic-hero" aria-label="FirePhenix TTT Server">
-      <div class="hero-content">
-        <div class="hero-copy">
-          <p class="eyebrow">Trouble in Terrorist Town</p>
-          <h2>FirePhenix TTT</h2>
-          <p class="hero-lead">
-            Düstere Karten, scharfe Verdächtigungen und schnelle Runden mit klassischem
-            TTT-Gefühl. Rein in den Server, Rolle ziehen, niemandem trauen.
-          </p>
+  <div class="ttt-server-section">
+    <section
+      class="hero"
+      :style="{ '--hero-image': `url(${heroImage})` }"
+      aria-label="FirePhenix TTT Server"
+    >
+      <div class="hero-copy">
+        <h2>Trouble in Terrorist Town</h2>
+        <p>
+          Düstere Karten, scharfe Verdächtigungen und schnelle Runden mit klassischem
+          TTT-Gefühl. Rein in den Server, Rolle ziehen, niemandem trauen.
+        </p>
+        <a :href="connectUrl" class="join-server-link">
+          <font-awesome-icon :icon="['fas', 'play']" />
+          Spiele Jetzt
+        </a>
+      </div>
 
-          <div class="hero-meta">
-            <span>
-              <font-awesome-icon :icon="['fas', 'map']" />
-              Handverlesene Maps
-            </span>
-            <span>
-              <font-awesome-icon :icon="['fas', 'trophy']" />
-              TTT Achievements
-            </span>
-            <span>
-              <font-awesome-icon :icon="['fas', 'shield-alt']" />
-              Private Runden
-            </span>
-          </div>
-
-          <div class="server-actions">
-            <a :href="connectUrl" class="join-server-link">
-              <BaseButton class="join-server-btn">
-                <font-awesome-icon :icon="['fas', 'play']" />
-                <span>Spiele Jetzt</span>
-              </BaseButton>
-            </a>
-            <button class="refresh-button" :disabled="loading" @click="fetchStatus">
-              <font-awesome-icon :icon="['fas', 'sync']" :class="{ spinning: loading }" />
-              <span>Aktualisieren</span>
-            </button>
-          </div>
+      <section class="status-panel" aria-label="TTT Server Status">
+        <div class="status-header">
+          <h3>{{ statusTitle }}</h3>
+          <span class="status-pill" :class="statusClass">{{ statusLabel }}</span>
         </div>
 
-        <section class="status-panel" aria-label="TTT Server Status">
-          <div class="status-header">
-            <div>
-              <p class="status-label">Live Status</p>
-              <h3>{{ statusTitle }}</h3>
-            </div>
-            <span class="status-pill" :class="statusClass">{{ statusLabel }}</span>
-          </div>
+        <p v-if="errorMessage" class="status-error">{{ errorMessage }}</p>
 
-          <div v-if="errorMessage" class="status-error">
-            {{ errorMessage }}
+        <dl>
+          <div class="highlight-metric">
+            <dt>Spieler</dt>
+            <dd><strong>{{ playerCount }}</strong></dd>
           </div>
-
-          <div class="status-grid">
-            <div class="status-metric highlight-metric">
-              <font-awesome-icon :icon="['fas', 'users']" />
-              <span>Spieler</span>
-              <strong>{{ playerCount }}</strong>
-            </div>
-            <div class="status-metric">
-              <font-awesome-icon :icon="['fas', 'map']" />
-              <span>Karte</span>
-              <strong>{{ statusData?.current_map || statusData?.map || 'Unbekannt' }}</strong>
-            </div>
-            <div class="status-metric">
-              <font-awesome-icon :icon="['fas', 'signal']" />
-              <span>Latenz</span>
-              <strong>{{ latencyLabel }}</strong>
-            </div>
-            <div class="status-metric">
-              <font-awesome-icon :icon="['fas', 'lock']" />
-              <span>Zugang</span>
-              <strong>{{ visibilityLabel }}</strong>
-            </div>
+          <div>
+            <dt>Karte</dt>
+            <dd>{{ statusData?.current_map || statusData?.map || 'Unbekannt' }}</dd>
           </div>
-
-          <div class="connection-row">
-            <div>
-              <span>Adresse</span>
-              <strong>{{ serverAddress }}</strong>
-            </div>
-            <div class="password-display" @click="togglePassword">
-              <span>Passwort</span>
-              <strong class="password-text">{{ passwordDisplay }}</strong>
-              <small v-if="passwordCopied">Kopiert</small>
-            </div>
+          <div>
+            <dt>Latenz</dt>
+            <dd>{{ latencyLabel }}</dd>
           </div>
+          <div>
+            <dt>Adresse</dt>
+            <dd>{{ serverAddress }}</dd>
+          </div>
+          <div>
+            <dt>Zugang</dt>
+            <dd>{{ visibilityLabel }}</dd>
+          </div>
+        </dl>
 
-          <p class="last-updated">{{ lastUpdatedLabel }}</p>
-        </section>
-      </div>
+        <button type="button" class="password-display" @click="togglePassword">
+          <span>Passwort</span>
+          <span class="password-text">{{ passwordDisplay }}</span>
+          <span class="password-hint">
+            {{ passwordCopied ? 'Kopiert' : showPassword ? 'Verbergen' : 'Anzeigen und kopieren' }}
+          </span>
+        </button>
+
+        <div class="status-footer">
+          <span>{{ lastUpdatedLabel }}</span>
+          <button
+            type="button"
+            class="refresh-button"
+            aria-label="Status aktualisieren"
+            :disabled="loading"
+            @click="fetchStatus"
+          >
+            <font-awesome-icon :icon="['fas', 'sync']" :class="{ spinning: loading }" />
+          </button>
+        </div>
+      </section>
     </section>
 
     <div class="feature-grid">
-      <article v-for="feature in features" :key="feature.title" class="feature-card">
-        <img
-          loading="lazy"
-          :src="feature.image"
-          :alt="feature.title"
-          class="feature-image"
-          :class="{ 'feature-image-contain': feature.imageFit === 'contain' }"
-        />
-        <div class="feature-text">
-          <h3>{{ feature.title }}</h3>
-          <p>{{ feature.description }}</p>
-        </div>
+      <article v-for="feature in features" :key="feature.title">
+        <img loading="lazy" :src="feature.image" alt="" />
+        <h3>{{ feature.title }}</h3>
+        <p>{{ feature.description }}</p>
       </article>
     </div>
-  </BaseSection>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import BaseSection from '../base/BaseSection.vue';
-import BaseButton from '../base/BaseButton.vue';
+import heroImage from '../../assets/images/games/ttt_rooftop.webp';
 
 interface TttStatus {
   ok?: boolean;
@@ -147,19 +117,17 @@ const features = [
   {
     title: 'Angepasste Addons',
     description: 'Gameplay-Verbesserungen, die TTT moderner machen, ohne den klassischen Kern zu verlieren.',
-    image: new URL('../../assets/images/games/detective.webp', import.meta.url).href,
-    imageFit: 'contain',
+    image: new URL('../../assets/images/games/ttt_addons.webp', import.meta.url).href,
   },
   {
     title: 'Skin Shop',
-    description: 'Sammle Punkte durch Spielzeit, Runden und Siege und löse sie für TTT Skins ein.',
-    image: new URL('../../assets/images/games/ttt_rewards/season-1/banner.webp', import.meta.url).href,
+    description: 'Sammle Punkte für den Shop und schalte jede Season exklusive TTT Skins frei.',
+    image: new URL('../../assets/images/games/ttt_skin_shop.webp', import.meta.url).href,
   },
   {
     title: 'Waffen Balancing',
     description: 'Abgestimmte Waffen, bessere Hitboxen und faire Runden für regelmäßige Spieler.',
-    image: new URL('../../assets/images/games/phoenix-agent.webp', import.meta.url).href,
-    imageFit: 'contain',
+    image: new URL('../../assets/images/games/ttt_balancing.webp', import.meta.url).href,
   },
 ];
 
@@ -274,158 +242,192 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.ttt-server-section {
-  padding-top: 1.5rem;
-}
+.hero {
+  /* Shade and picture are layers of one background, so both end at the same edge */
+  --shade: linear-gradient(0deg, rgba(11, 11, 11, 0.92), rgba(11, 11, 11, 0.25) 75%);
 
-.cinematic-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: min(76vh, 760px);
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  background: #080809;
-  box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.35),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.55);
-}
-
-.cinematic-hero::before {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  z-index: -2;
-  background: url('../../assets/images/games/ttt_rooftop.webp') center/cover no-repeat;
-  transform: scale(1.01);
-  transform-origin: center;
-  pointer-events: none;
-}
-
-.cinematic-hero::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(7, 7, 8, 0.98) 0%, rgba(11, 11, 13, 0.78) 43%, rgba(11, 11, 13, 0.34) 100%),
-    linear-gradient(0deg, rgba(18, 18, 18, 0.98) 0%, rgba(18, 18, 18, 0.14) 42%, rgba(18, 18, 18, 0.08) 100%),
-    radial-gradient(ellipse at 72% 38%, rgba(249, 133, 0, 0.24), transparent 34%),
-    linear-gradient(115deg, rgba(249, 133, 0, 0.12), transparent 36%);
-  pointer-events: none;
-}
-
-.hero-content {
-  position: relative;
-  z-index: 2;
-  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 27%, 480px);
   align-items: end;
-  padding: clamp(1.25rem, 4vw, 4rem);
+  gap: 2rem;
+  min-height: clamp(520px, 100vh - 440px, 760px);
+  padding: 2rem;
+  border-radius: 16px;
+  background:
+    var(--shade),
+    var(--hero-image) center / cover no-repeat;
 }
 
-.hero-copy {
-  max-width: 760px;
-  padding-bottom: 1rem;
-}
-
-.eyebrow {
-  color: var(--clr-primary-light);
-  text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  font-size: 0.78rem;
-  margin: 0 0 0.75rem;
-}
-
-.hero-copy h2 {
+h2 {
   color: var(--clr-text-primary);
-  font-size: clamp(3rem, 8vw, 6.8rem);
-  line-height: 0.9;
-  margin: 0 0 1rem;
-  text-shadow: 0 8px 40px rgba(0, 0, 0, 0.75);
+  font-size: 2.2rem;
+  line-height: 1.15;
 }
 
-.hero-lead {
-  color: var(--clr-white-light);
-  max-width: 660px;
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
-  line-height: 1.65;
-  margin: 0;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
-}
-
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 1.5rem;
-}
-
-.hero-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 34px;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid rgba(255, 170, 75, 0.32);
-  border-radius: 999px;
-  color: var(--clr-text-primary);
-  background: rgba(18, 18, 18, 0.42);
-  backdrop-filter: blur(10px);
-}
-
-.hero-meta svg {
-  color: var(--clr-primary-light);
-}
-
-.server-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.75rem;
+.hero-copy p {
+  max-width: 48ch;
+  margin: 0.75rem 0 1.5rem;
+  color: #dcdcdc;
+  line-height: 1.6;
 }
 
 .join-server-link {
-  text-decoration: none;
-}
-
-.join-server-btn,
-.refresh-button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  min-height: 46px;
+  gap: 0.75rem;
+  min-height: 50px;
+  padding: 0 1.75rem;
+  border-radius: 12px;
+  background: var(--clr-primary);
+  color: #1a1000;
+  font-size: 1.05rem;
+  font-weight: 700;
+  transition: background 0.2s ease;
 }
 
-.join-server-btn {
-  box-shadow: 0 0 28px rgba(249, 133, 0, 0.32);
+.join-server-link:hover {
+  background: var(--clr-primary-light);
+  color: #1a1000;
+}
+
+.status-panel {
+  padding: 1.25rem;
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid var(--clr-border);
+  border-radius: 14px;
+}
+
+.status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.status-header h3 {
+  min-width: 0;
+  color: var(--clr-text-primary);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.status-pill {
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+  white-space: nowrap;
+}
+
+.status-pill::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--clr-muted);
+}
+
+.status-pill.online::before {
+  background: var(--clr-success);
+}
+
+.status-pill.offline::before {
+  background: var(--clr-danger);
+}
+
+.status-error {
+  margin-top: 0.75rem;
+  color: var(--clr-danger);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+dl {
+  margin: 0.75rem 0;
+}
+
+dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+}
+
+dl div + div {
+  border-top: 1px solid var(--clr-line);
+}
+
+dt {
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+}
+
+dd {
+  min-width: 0;
+  color: var(--clr-text-primary);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.highlight-metric strong {
+  color: var(--clr-primary-light);
+  font-size: 1.5rem;
+}
+
+.password-display {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--clr-border);
+  border-radius: 10px;
+  background: var(--clr-surface-2);
+  color: var(--clr-muted);
+  font-size: 0.93rem;
+  cursor: pointer;
+}
+
+.password-display:hover {
+  border-color: var(--clr-border-strong);
+}
+
+.password-text {
+  color: var(--clr-text-primary);
+  font-weight: 600;
+}
+
+.password-hint {
+  margin-left: auto;
+  color: var(--clr-primary-light);
+  font-size: 0.87rem;
+}
+
+.status-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  color: var(--clr-muted);
+  font-size: 0.85rem;
 }
 
 .refresh-button {
-  border: 1px solid rgba(255, 170, 75, 0.34);
+  width: 40px;
+  height: 40px;
+  border: 0;
   border-radius: 8px;
-  background: rgba(18, 18, 18, 0.48);
-  color: var(--clr-text-primary);
-  padding: 0 1rem;
+  background: none;
+  color: var(--clr-muted);
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: all 0.2s ease;
 }
 
 .refresh-button:hover:not(:disabled) {
-  background: var(--clr-primary-transparent);
-  transform: translateY(-2px);
-}
-
-.refresh-button:disabled {
-  opacity: 0.65;
-  cursor: wait;
+  background: var(--clr-surface-2);
+  color: var(--clr-text-primary);
 }
 
 .spinning {
@@ -438,238 +440,89 @@ onUnmounted(() => {
   }
 }
 
-.status-panel {
-  align-self: end;
-  background: rgba(18, 18, 18, 0.72);
-  border: 1px solid rgba(255, 170, 75, 0.26);
-  border-radius: 8px;
-  padding: 1.25rem;
-  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(16px);
-}
-
-.status-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: flex-start;
-  border-bottom: 1px solid rgba(255, 170, 75, 0.18);
-  padding-bottom: 1rem;
-}
-
-.status-label {
-  color: var(--clr-text-secondary);
-  margin: 0 0 0.35rem;
-  font-size: 0.85rem;
-}
-
-.status-header h3 {
-  color: var(--clr-text-primary);
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.status-pill {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  padding: 0.4rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid var(--clr-border);
-  color: var(--clr-text-secondary);
-  background: var(--clr-transparent-light);
-}
-
-.status-pill.online {
-  color: #88ff9b;
-  border-color: rgba(136, 255, 155, 0.35);
-  background: rgba(30, 126, 52, 0.2);
-}
-
-.status-pill.offline,
-.status-pill.unknown {
-  color: #ff9b8e;
-  border-color: rgba(255, 69, 0, 0.35);
-  background: rgba(255, 69, 0, 0.12);
-}
-
-.status-error {
-  color: var(--clr-primary-light);
-  background: rgba(249, 133, 0, 0.16);
-  border: 1px solid rgba(255, 170, 75, 0.28);
-  border-radius: 8px;
-  padding: 0.8rem;
-  margin-top: 1rem;
-}
-
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.status-metric {
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 0.9rem;
-}
-
-.highlight-metric {
-  background: rgba(249, 133, 0, 0.15);
-  border-color: rgba(255, 170, 75, 0.26);
-}
-
-.status-metric svg {
-  color: var(--clr-primary-light);
-}
-
-.status-metric span,
-.connection-row span {
-  color: var(--clr-text-secondary);
-  font-size: 0.82rem;
-}
-
-.status-metric strong,
-.connection-row strong {
-  color: var(--clr-text-primary);
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
-
-.connection-row {
-  display: grid;
-  grid-template-columns: 1fr 140px;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-
-.connection-row > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 0.9rem;
-}
-
-.password-display {
-  cursor: pointer;
-  user-select: none;
-}
-
-.password-text {
-  color: var(--clr-primary-light);
-  font-family: monospace;
-  letter-spacing: 0.08em;
-}
-
-.password-display small {
-  color: var(--clr-primary-light);
-}
-
-.last-updated {
-  color: var(--clr-text-secondary);
-  margin: 0.9rem 0 0;
-  font-size: 0.85rem;
-}
-
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 2rem;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
 }
 
-.feature-card {
+article {
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
 }
 
-.feature-image {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+article img {
   display: block;
+  width: 100%;
+  /* The format of the pictures, so none is cut off */
+  aspect-ratio: 2;
+  background: #0d0d0d;
+  object-fit: cover;
 }
 
-.feature-image-contain {
-  box-sizing: border-box;
-  object-fit: contain;
-  padding: 0.75rem;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(249, 133, 0, 0.16), transparent 42%),
-    var(--clr-surface-2);
-}
-
-.feature-text {
-  padding: 1rem;
-}
-
-.feature-text h3 {
-  color: var(--clr-primary-light);
+article h3 {
+  margin: 1.1rem 1.25rem 0.4rem;
+  color: var(--clr-text-primary);
   font-size: 1.05rem;
-  margin: 0 0 0.55rem;
 }
 
-.feature-text p {
-  color: var(--clr-text-secondary);
+article p {
+  margin: 0 1.25rem 1.25rem;
+  color: var(--clr-muted);
+  font-size: 0.95rem;
   line-height: 1.5;
-  margin: 0;
 }
 
-@media (max-width: 1100px) {
-  .hero-content {
-    grid-template-columns: 1fr;
-    align-items: end;
+@media (min-width: 1600px) {
+  .hero {
+    padding: 2.5rem;
   }
 
-  .status-panel {
-    max-width: 620px;
+  h2 {
+    font-size: 2.8rem;
   }
 
+  .hero-copy p {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 1050px) {
   .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  .cinematic-hero {
-    min-height: auto;
+@media (max-width: 900px) {
+  .hero {
+    --shade: linear-gradient(180deg, transparent, rgba(11, 11, 11, 0.86) 11rem);
+
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.25rem;
+    padding-top: 9rem;
   }
 
-  .hero-content {
-    padding: 1rem;
+}
+
+@media (max-width: 560px) {
+  .hero {
+    padding: 7rem 0.9rem 0.9rem;
   }
 
-  .hero-copy h2 {
-    font-size: 3rem;
+  h2 {
+    font-size: 1.7rem;
   }
 
-  .hero-meta,
-  .server-actions {
+  .join-server-link {
+    justify-content: center;
     width: 100%;
   }
 
-  .status-grid,
-  .connection-row,
   .feature-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .join-server-link,
-  .join-server-btn,
-  .refresh-button {
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

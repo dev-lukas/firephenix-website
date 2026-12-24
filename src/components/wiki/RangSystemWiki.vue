@@ -1,284 +1,213 @@
 <template>
-  <div class="range-system-wiki">
-    <h2>Unser Rangsystem</h2>
+  <div>
     <p>
-      Das FirePhenix Rangsystem ist ein Cross-Plattform Aktivitätstracker, der es dir ermöglicht, deine Fortschritte zu verfolgen
-      und Belohnungen zu verdienen, während du auf unserem Server spielst.
+      Das FirePhenix Rangsystem ist ein Cross-Plattform Aktivitätstracker, der es dir ermöglicht, deine Fortschritte zu
+      verfolgen und Belohnungen zu verdienen, während du auf unserem Server spielst. Je mehr Zeit du investierst, desto
+      höher steigst du im Rang auf. Dabei kannst du Perks freischalten, wie eigene Channel, Dateien-Uploads oder
+      Serverrechte um andere Mitspieler zu bewegen.
     </p>
     <p>
-      Je mehr Zeit du investierst, desto höher steigst du im Rang auf.
-      Dabei kannst du Perks freischalten, wie eigene Channel, Dateien-Uploads oder Serverrechte um andere Mitspieler zu bewegen.
-      Wenn du dich unter dem Reiter "Mein Profil" anmeldest, kannst du deinen Fortschritt zwischen verschiedenen Plattformen synchronisieren.
-    </p>
-    <p>
-      In der folgenden Tabelle findest du alle Ränge, die du erreichen kannst, sowie die Zeit, die du dafür benötigst und die Belohnungen, die du erhältst.
+      Wenn du dich unter <router-link to="/profile">Mein Profil</router-link> anmeldest, kannst du deinen Fortschritt
+      zwischen verschiedenen Plattformen synchronisieren.
     </p>
 
-    <div class="ranks-table-container">
-      <table class="modern-ranks-table">
-        <thead>
-          <tr>
-            <th>Level</th>
-            <th>Zeit benötigt</th>
-            <th>Belohnungen</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="level in 25" :key="level" class="rank-row">
-            <td class="level-cell">
-              <div class="level-info">
-                <div class="level-icon-container">
-                  <img loading="lazy" :src="getLevelIconPath(level)" :alt="`Level ${level} Icon`" class="level-icon" />
-                </div>
-                <span v-if="level <= 20">Level {{ level }}</span>
-                <span v-else>Prestige {{ getRomanTimeString(level - 20) }}</span>
-              </div>
-            </td>
-            <td>{{ getLevelTime(level) }}</td>
-            <td>{{ getLevelRewards(level) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <ul class="legend">
+      <li v-for="platform in PLATFORMS" :key="platform.name">
+        <img :src="platform.image" alt="" /> nur auf {{ platform.name }}
+      </li>
+    </ul>
+
+    <ol class="tiers">
+      <li v-for="tier in tiers" :key="tier[0].name">
+        <ol class="tier">
+          <li v-for="level in tier" :key="level.name" class="level">
+            <img loading="lazy" class="emblem" :src="level.image" alt="" />
+            <h2>{{ level.name }}</h2>
+            <p class="hours">{{ level.time }}</p>
+            <ul v-if="level.rewards.length" class="rewards">
+              <li v-for="reward in level.rewards" :key="reward.text">
+                <img
+                  v-if="reward.platform"
+                  :src="PLATFORMS[reward.platform].image"
+                  :alt="`${PLATFORMS[reward.platform].name}:`"
+                />
+                {{ reward.text }}
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </li>
+    </ol>
   </div>
 </template>
 
-<script setup>
-import { getRomanTimeString } from '../../services/romanTimeString';
+<script setup lang="ts">
+import discordImage from '../../assets/images/other/discord.webp';
+import teamspeakImage from '../../assets/images/other/teamspeak.webp';
+import { formatLevel, getLevelImage } from '../../services/format';
 
-const levelTimeRequirements = {
-    1: '0 Stunden',
-    2: '5 Stunden',
-    3: '10 Stunden',
-    4: '20 Stunden',
-    5: '40 Stunden',
-    6: '50 Stunden',
-    7: '60 Stunden',
-    8: '70 Stunden',
-    9: '80 Stunden',
-    10: '90 Stunden',
-    11: '100 Stunden',
-    12: '125 Stunden',
-    13: '150 Stunden',
-    14: '175 Stunden',
-    15: '200 Stunden',
-    16: '250 Stunden',
-    17: '300 Stunden',
-    18: '400 Stunden',
-    19: '600 Stunden',
-    20: '1200 Stunden',
-    21: '2500 Stunden',
-    22: '5000 Stunden',
-    23: '10000 Stunden',
-    24: '20000 Stunden',
-    25: '30000 Stunden',
+interface Reward {
+  text: string;
+  platform?: 'discord' | 'teamspeak';
 }
 
-const levelRewards = {
-  1: '',
-  2: 'Move Shields, TeamSpeak - Beschreibung',
-  3: 'Discord - externe Sticker & Emojis benutzen',
-  4: 'TeamSpeak - Anstupsen',
-  5: 'TeamSpeak - 1MB Avatar',
-  6: 'Teamspeak - Temporärer Channel erstellen',
-  7: 'Discord - Soundboard benutzen',
-  8: 'Discord - Server Einladungen erstellen',
-  9: 'TeamSpeak - VPN-Whitelist',
-  10: 'Discord - Datein Anhängen',	
-  11: 'Teamspeak - Upload 25MB pro Monat',
-  15: 'Teamspeak - Semi-permanenten Channel erstellen',
-  16: 'Teamspeak - Upload 50MB pro Monat',
-  18: 'TeamSpeak - 5MB Avatar',
-  20: 'Moverechte für Spieler ohne Moveshield',
-  21: 'Eigenen permanenten Channels erstellen',
-  22: 'Teamspeak - Upload 200MB pro Monat',
-  23: 'Teamspeak - Reservierte Slots nutzen',
-  25: 'Upgraden des Channels zu einem Apex-Channel',
-}
+const PLATFORMS = {
+  discord: { name: 'Discord', image: discordImage },
+  teamspeak: { name: 'TeamSpeak', image: teamspeakImage },
+};
 
-const getLevelIconPath = (level) => {
-  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
-}
+const HOURS = [
+  0, 5, 10, 20, 40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400,
+  600, 1200, 2500, 5000, 10000, 20000, 30000,
+];
 
-const getLevelTime = (level) => {
-  return levelTimeRequirements[level] || 'Zu definieren'
-}
+const REWARDS: Record<number, Reward[]> = {
+  2: [{ text: 'Move Shields' }, { platform: 'teamspeak', text: 'Beschreibung' }],
+  3: [{ platform: 'discord', text: 'Externe Sticker & Emojis benutzen' }],
+  4: [{ platform: 'teamspeak', text: 'Anstupsen' }],
+  5: [{ platform: 'teamspeak', text: '1 MB Avatar' }],
+  6: [
+    { text: 'Spiel für den Community Server wählen' },
+    { platform: 'teamspeak', text: 'Temporären Channel erstellen' },
+  ],
+  7: [{ platform: 'discord', text: 'Soundboard benutzen' }],
+  8: [{ platform: 'discord', text: 'Server-Einladungen erstellen' }],
+  9: [{ platform: 'teamspeak', text: 'VPN-Whitelist' }],
+  10: [{ platform: 'discord', text: 'Dateien anhängen' }],
+  11: [{ platform: 'teamspeak', text: 'Upload 25 MB pro Monat' }],
+  15: [{ platform: 'teamspeak', text: 'Semi-permanenten Channel erstellen' }],
+  16: [{ platform: 'teamspeak', text: 'Upload 50 MB pro Monat' }],
+  18: [{ platform: 'teamspeak', text: '5 MB Avatar' }],
+  20: [{ text: 'Moverechte für Spieler ohne Move Shield' }],
+  21: [{ text: 'Eigenen permanenten Channel erstellen' }],
+  22: [{ platform: 'teamspeak', text: 'Upload 200 MB pro Monat' }],
+  23: [{ platform: 'teamspeak', text: 'Reservierte Slots nutzen' }],
+  25: [{ text: 'Upgrade des Channels zu einem Apex-Channel' }],
+};
 
-const getLevelRewards = (level) => {
-  return levelRewards[level] || ' '
-}
+const levels = HOURS.map((hours, index) => ({
+  name: formatLevel(index + 1),
+  image: getLevelImage(index + 1),
+  time: `${hours.toLocaleString('de-DE')} Stunden`,
+  rewards: REWARDS[index + 1] ?? [],
+}));
+
+// The emblems change their look every five levels, the last five are Prestige
+const TIER_SIZE = 5;
+const tiers = Array.from({ length: levels.length / TIER_SIZE }, (_, index) =>
+  levels.slice(index * TIER_SIZE, (index + 1) * TIER_SIZE)
+);
 </script>
 
 <style scoped>
+ol,
 ul {
-  margin-left: 1.5rem;
-  margin-bottom: 1.5rem;
+  list-style: none;
 }
 
-li {
-  margin-bottom: 0.5rem;
-}
-
-p {
-  margin-bottom: 0.5rem;
-}	
-
-.range-system-wiki h2,
-.range-system-wiki h3 {
-  color: var(--clr-primary);
-  margin-bottom: 1rem;
-}
-
-.range-system-wiki p,
-.range-system-wiki li {
-  color: var(--clr-text-secondary); 
-}
-
-.ranks-table-container {
-  overflow-x: auto;
-  margin: 2rem 0;
-}
-
-.modern-ranks-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4); 
-  border-radius: 12px; 
-  overflow: hidden;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-  background: var(--clr-surface-2); 
-  color: var(--clr-text-secondary);
-}
-
-.modern-ranks-table thead {
-  background: var(--clr-surface-3); 
-}
-
-.modern-ranks-table th {
-  padding: 1.2rem 1rem; 
-  text-align: left;
-  font-weight: 600;
-  letter-spacing: 0.75px; 
-  text-transform: uppercase;
-  font-size: 0.85rem; 
-  color: var(--clr-primary-light);
-  border-bottom: 2px solid var(--clr-primary-light); 
-}
-
-.modern-ranks-table td {
-  padding: 1rem;
-  border-bottom: 1px solid var(--clr-border); 
-  transition: background-color 0.3s ease;
-  color: var(--clr-text-secondary);
-  vertical-align: middle; 
-}
-
-.modern-ranks-table tbody tr:last-child td {
-  border-bottom: none; 
-}
-
-.rank-row {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
-  position: relative;
-  z-index: 1;
-}
-
-.rank-row:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px var(--clr-box-shadow); 
-  z-index: 2;
-  background: var(--clr-surface-3); 
-}
-
-.rank-row:hover td {
-  color: var(--clr-text-primary); 
-}
-
-.level-cell {
-  min-width: 200px;
-  color: var(--clr-text-primary); 
-  font-weight: 500;
-}
-
-.level-info {
+.legend {
   display: flex;
-  align-items: center;
-  gap: 12px; 
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 1.5rem 0 0.9rem;
+  color: var(--clr-muted);
+  font-size: 0.92rem;
 }
 
-.level-icon-container {
-  width: 65px; 
-  height: 65px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background-color: var(--clr-surface-3); 
-  border-radius: 50%;
-  transition: background-color 0.3s ease;
-}
-
-.rank-row:hover .level-icon-container {
-  background-color: var(--clr-surface-4); 
-}
-
-.level-icon {
-  width: 64px; 
-  height: 64px;
+.legend img,
+.rewards img {
+  width: 18px;
+  height: 18px;
+  margin-right: 0.3rem;
   object-fit: contain;
-  transition: transform 0.3s ease;
+  vertical-align: -4px;
 }
 
-.rank-row:hover .level-icon {
-  transform: scale(1.1); 
+.tiers {
+  display: grid;
+  gap: 1.25rem;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
+.tier {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
 }
 
-.rank-row {
-  animation: fadeIn 0.6s ease forwards;
-  opacity: 0;
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.25rem 1rem 1.4rem;
+  text-align: center;
 }
 
-/* Batch animation delays for better performance */
-.rank-row:nth-child(-n+5) { animation-delay: 0.1s; }
-.rank-row:nth-child(n+6):nth-child(-n+10) { animation-delay: 0.2s; }
-.rank-row:nth-child(n+11):nth-child(-n+15) { animation-delay: 0.3s; }
-.rank-row:nth-child(n+16):nth-child(-n+20) { animation-delay: 0.4s; }
-.rank-row:nth-child(n+21):nth-child(-n+25) { animation-delay: 0.5s; }
+.level + .level {
+  border-left: 1px solid var(--clr-line);
+}
 
-@media (max-width: 768px) {
-  .modern-ranks-table {
-    font-size: 0.9rem;
-    box-shadow: 0 4px 15px var(--clr-box-shadow);
-    border-radius: 8px;
+.emblem {
+  width: 92px;
+  height: 92px;
+  object-fit: contain;
+}
+
+h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1.12rem;
+}
+
+.level .hours {
+  margin: 0;
+  color: var(--clr-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rewards {
+  margin-top: 0.6rem;
+  color: var(--clr-text-primary);
+  line-height: 1.45;
+}
+
+/* One level per line, with the emblem on the left */
+@media (max-width: 1000px) {
+  .tier {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .modern-ranks-table th,
-  .modern-ranks-table td {
-    padding: 0.8rem;
+  .level {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    padding: 0.7rem 1.1rem;
+    text-align: left;
   }
 
-  .level-cell {
-    min-width: 150px;
+  .level + .level {
+    border-top: 1px solid var(--clr-line);
+    border-left: 0;
   }
 
-  .level-icon-container {
-    width: 32px;
-    height: 32px;
+  .emblem {
+    grid-row: span 2;
+    width: 52px;
+    height: 52px;
   }
 
-  .level-icon {
-    width: 22px;
-    height: 22px;
+  h2 {
+    margin: 0;
   }
 
-  p {
-    margin-bottom: 1rem;
+  .rewards {
+    grid-column: 2 / -1;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .level:not(:has(.rewards)) .emblem {
+    grid-row: auto;
   }
 }
 </style>

@@ -1,582 +1,324 @@
 <template>
-    <div class="range-system-wiki">
-      <h2>Season</h2>
-      <p>
-        Da das FirePhenix Rangsystem ein kumulatives System ist, ist es oft neueren Spielern nicht möglich, mit den alten Spielern mitzuhalten.
-        Daher wurde ein jährliches Season-System eingeführt, das es auch neuen Spielern ermöglicht, Erfolge zu feiern und die Spitze einer Rangliste
-        zu erreichen. 
-      </p>
-      <p>
-        Das Season-System funktioniert fast identisch mit dem normalen Rangsystem, jedoch mit einigen wichtigen Unterschieden: Zum einen wird jährlich sämtlicher
-        Fortschritt zurückgesetzt. Desweiteren erhältst du die Rangbelohnungen nicht sofort, sondern erst am Ende der Season, wenn du den Rang zum Reset halten konntest.
-        Desweiteren wird die oberste Division nicht von einer bestimmten Zeit begrentzt, sondern von einer bestimmten Anzahl an Plätzen. Nur die besten zehn Spieler
-        jeder Season erhalten den Rang "Phönix".
-      </p>
-      <p>
-        Der letzte wichtige Unterschied ist die Art der Belohnungen. Während du im normalen Rangsystem Belohnungen wie TeamSpeak und Discord Rechte erhältst, erhältst du im Season-System
-        ausschließlich nur kosmetische Belohnungen.
-      </p>
-  
-      <div class="ranks-table-container">
-        <table class="modern-ranks-table">
-          <thead>
-            <tr>
-              <th>Division</th>
-              <th>Zeit benötigt</th>
-              <th>Belohnungen</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="division in 6" :key="division" class="rank-row">
-              <td class="level-cell">
-                <div class="level-info">
-                  <div class="level-icon-container">
-                    <img loading="lazy" :src="getDivisionIconPath(division)" :alt="`Division ${division} Icon`" class="level-icon" />
-                  </div>
-                  <span>{{ getDivisionName(division) }}</span>
-                </div>
-              </td>
-              <td>{{ getDivisionRequirements(division) }}</td>
-              <td>{{ getDivisionRewards(division) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <h2>Belohnungen</h2>
-      <div class="rewards-section">
-        <div class="reward-card">
-          <div class="reward-header">
-            <img loading="lazy" :src="diamondIcon" alt="Profil-Rahmen Icon" class="reward-icon" />
-            <h3>Profil-Rahmen</h3>
-          </div>
-          <p>Je nach Rang erhältst du einen speziellen Glanzeffekt für dein Profilbild, welcher jedem Spieler der dein Profil besucht zeigt, wie hoch du in der letzten Season abgeschlossen hast:</p>
-          <div class="glow-effects-container">
-            <div v-for="division in 6" :key="division" class="glow-effect-example">
-              <div class="glow-frame" :class="`division-${division}`">
-                <div class="glow-content">
-                  <img loading="lazy" :src="getDivisionIconPath(division)" :alt="`Division ${division}`" class="glow-icon" />
-                </div>
-              </div>
-              <span class="glow-label">{{ getDivisionName(division) }}</span>
-            </div>
-          </div>
-        </div>
-        <div class="reward-card">
-          <div class="reward-header">
-            <img loading="lazy" :src="tttSkinsIcon" alt="TTT Skins Icon" class="reward-icon" />
-            <h3>TTT Skins</h3>
-          </div>
-          <p>Zusätzlich erhältst du, wenn du mindestens Silber erreicht hast, einen oder mehrere TTT-Skins:</p>
-          <div class="ttt-rewards-list">
-            <div v-for="showcase in tttRewardShowcases" :key="showcase.season" class="ttt-rewards-showcase">
-              <h4>{{ showcase.title }}</h4>
-              <div class="ttt-rewards-container">
-                <img loading="lazy" width="1448" height="1086" :src="showcase.image" :alt="showcase.alt" class="ttt-rewards-image" />
-              </div>
-            </div>
-          </div>
-          <p class="reward-note">Bitte beachte, dass dies nur eine Abbildung der TTT Skins sind. Die Ingame-Version kann etwas vom Artwork abweichen. Du kannst die Skins aber jederzeit bereits im Ingame Skinshop betrachten.</p>
-        </div>
-        <div class="reward-card">
-          <div class="reward-header">
-            <img loading="lazy" :src="apexIcon" alt="Apex Channel Icon" class="reward-icon" />
-            <h3>Apex Channel</h3>
-          </div>
-          
-          <p>Solltest du als bester einer Season abschließen, erhälst du zusätzlich, was sonst nur Prestige V Spielern vorenthalten ist: <br><br> Du kannst deinen Channel aufwerten zu einem Apex Channel. Dies ist ein permanenter Channel welcher an der höchsten Stelle des Discords und TeamSpeak Servers trohnt. Zeige allen Spielern, dass du zum Apex gehörst!</p>
-          <img loading="lazy" :src="apexIcon" alt="Apex Channel Achievement" class="apex-image" />
-          <p class="reward-note">Bitte beachte, dass dies nur eine Upgrade für deinen permanenten Channel ist. Du musst trotzdem Prestige I erreichen.</p>
-        </div>
-      </div>
+  <div>
+    <p>
+      Da das FirePhenix Rangsystem ein kumulatives System ist, ist es oft neueren Spielern nicht möglich, mit den alten
+      Spielern mitzuhalten. Daher wurde ein jährliches Season-System eingeführt, das es auch neuen Spielern ermöglicht,
+      Erfolge zu feiern und die Spitze einer Rangliste zu erreichen.
+    </p>
+
+    <h2>Das ist anders als im normalen Rangsystem</h2>
+    <ul class="differences">
+      <li v-for="difference in DIFFERENCES" :key="difference.title">
+        <h3>{{ difference.title }}</h3>
+        <p>{{ difference.text }}</p>
+      </li>
+    </ul>
+
+    <h2>Ränge und Belohnungen</h2>
+    <ol class="divisions">
+      <li v-for="division in divisions" :key="division.rank.id" :style="{ '--rank-color': division.rank.color }">
+        <span class="frame"><img loading="lazy" :src="division.rank.image" alt="" /></span>
+        <h3>{{ division.rank.name }}</h3>
+        <p class="time">{{ division.time }}</p>
+        <ul>
+          <li v-for="reward in division.rewards" :key="reward">{{ reward }}</li>
+        </ul>
+      </li>
+    </ol>
+    <p class="footnote">* Nur für den besten Spieler der Season.</p>
+
+    <h2>TTT Skins der {{ collection.title }}</h2>
+    <p>
+      Wenn du mindestens Silber erreichst, erhältst du einen TTT-Skin. Mit jedem höheren Rang kommt ein weiterer dazu.
+      Abholen kannst du sie in deinem <router-link to="/profile#cosmetics">Profil unter Kosmetik</router-link>.
+    </p>
+    <ul class="skins">
+      <li v-for="skin in collection.skins" :key="skin.key">
+        <img loading="lazy" width="800" height="800" :src="skin.image" :alt="`TTT Skin für ${skin.rank.name}`" />
+        <span><img :src="skin.rank.image" alt="" />{{ skin.rank.name }}</span>
+      </li>
+    </ul>
+    <p class="footnote">
+      Das ist nur eine Abbildung der TTT Skins, die Ingame-Version kann etwas vom Artwork abweichen. Du kannst die Skins
+      jederzeit im Ingame Skinshop betrachten.
+    </p>
+
+    <div class="extras">
+      <section>
+        <h2>Profil-Rahmen</h2>
+        <p>
+          Je nach Rang erhältst du einen speziellen Glanzeffekt für dein Profilbild, welcher jedem Spieler, der dein
+          Profil besucht, zeigt, wie hoch du in der letzten Season abgeschlossen hast. Die Farben siehst du oben bei den
+          Rängen.
+        </p>
+      </section>
+      <section>
+        <h2><img loading="lazy" :src="apexImage" alt="" />Apex Channel</h2>
+        <p>
+          Solltest du als Bester eine Season abschließen, erhältst du zusätzlich, was sonst nur Prestige V Spielern
+          vorbehalten ist: Du kannst deinen Channel zu einem Apex Channel aufwerten. Dies ist ein permanenter Channel,
+          welcher an der höchsten Stelle des Discord und TeamSpeak Servers thront. Zeige allen Spielern, dass du zum
+          Apex gehörst!
+        </p>
+        <p class="footnote">
+          Dies ist nur ein Upgrade für deinen permanenten Channel. Du musst trotzdem Prestige I erreichen.
+        </p>
+      </section>
     </div>
-  </template>
-  
-  <script setup>
-  import { computed } from 'vue';
+  </div>
+</template>
 
-  const diamondIcon = new URL('../../assets/images/ranks/diamond.webp', import.meta.url).href;
-  const tttSkinsIcon = new URL('../../assets/images/games/phoenix-agent.webp', import.meta.url).href;
-  const apexIcon = new URL('../../assets/images/achievements/apex.webp', import.meta.url).href;
+<script setup lang="ts">
+import apexImage from '../../assets/images/achievements/apex.webp';
+import { RANKS, SEASONS, getCurrentSeason } from '../../services/cosmetics';
 
-  const TOP_DIVISION_PLAYER_AMOUNT = 10;
-  const DIVISION_REQUIREMENTS_MINUTES = {
-    1: 0,
-    2: 1500,
-    3: 3000,
-    4: 6000,
-    5: 9000,
-  };
+const DIFFERENCES = [
+  { title: 'Jedes Jahr von vorn', text: 'Am Ende einer Season wird sämtlicher Fortschritt zurückgesetzt.' },
+  {
+    title: 'Belohnung am Ende',
+    text: 'Du erhältst sie nicht sofort, sondern erst, wenn du den Rang bis zum Reset halten konntest.',
+  },
+  {
+    title: 'Nur zehn Phönixe',
+    text: 'Für den obersten Rang zählt keine feste Zeit. Ihn erhalten nur die besten zehn Spieler.',
+  },
+  {
+    title: 'Rein kosmetisch',
+    text: 'Rechte auf TeamSpeak und Discord gibt es nur im normalen Rangsystem.',
+  },
+];
 
-  const tttRewardShowcases = [
-    {
-      season: 2,
-      title: 'Season 2',
-      image: new URL('../../assets/images/games/ttt_rewards/season-2/showcase.webp', import.meta.url).href,
-      alt: 'TTT Skins Belohnungen Season 2',
-    },
-  ];
+const TIMES = [
+  '0 Stunden',
+  '25 Stunden',
+  '50 Stunden',
+  '100 Stunden',
+  '150 Stunden',
+  'Top 10 in Diamant',
+];
 
-  const divisionRequirements = {
-      1: `${DIVISION_REQUIREMENTS_MINUTES[1] / 60} Stunden`,
-      2: `${DIVISION_REQUIREMENTS_MINUTES[2] / 60} Stunden`,
-      3: `${DIVISION_REQUIREMENTS_MINUTES[3] / 60} Stunden`,
-      4: `${DIVISION_REQUIREMENTS_MINUTES[4] / 60} Stunden`,
-      5: `${DIVISION_REQUIREMENTS_MINUTES[5] / 60} Stunden`,
-      6: `Top ${TOP_DIVISION_PLAYER_AMOUNT} der Diamant-Spieler`,
-  }
-  
-  const divisionRewards = {
-    1: 'Profil-Rahmen',
-    2: 'Profil-Rahmen, TTT Skin',
-    3: 'Profil-Rahmen, TTT Skin, Errungenschaft',
-    4: 'Profil-Rahmen, TTT Skin, Errungenschaft',
-    5: 'Profil-Rahmen, TTT Skin, Errungenschaft',
-    6: 'Profil-Rahmen, TTT Skin, Errungenschaft, Apex Channel Upgrade *'
+const divisions = RANKS.map((rank, index) => ({
+  rank,
+  time: TIMES[index],
+  rewards: [
+    'Profil-Rahmen',
+    ...(rank.id >= 2 ? ['TTT Skin'] : []),
+    ...(rank.id >= 3 ? ['Errungenschaft'] : []),
+    ...(rank.id >= 6 ? ['Apex Channel Upgrade *'] : []),
+  ],
+}));
+
+const collection = SEASONS.find(({ season }) => season === getCurrentSeason()) ?? SEASONS[0];
+</script>
+
+<style scoped>
+ol,
+ul {
+  list-style: none;
+}
+
+h2 {
+  margin-top: 2.75rem;
+}
+
+.differences,
+.divisions,
+.skins,
+.extras {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.differences {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.differences li {
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--clr-border-strong);
+}
+
+.differences h3,
+.divisions h3 {
+  margin: 0;
+}
+
+.differences p {
+  margin: 0.25rem 0 0;
+}
+
+.divisions {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+}
+
+.divisions > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.75rem 0.75rem 1.5rem;
+  text-align: center;
+}
+
+.divisions > li + li {
+  border-left: 1px solid var(--clr-line);
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 1rem;
+  border: 1px solid color-mix(in srgb, var(--rank-color) 60%, transparent);
+  border-radius: 18px;
+  background: var(--clr-surface-2);
+  box-shadow: 0 0 22px -5px var(--rank-color);
+}
+
+.frame img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.divisions .time {
+  margin: 0 0 0.7rem;
+  color: var(--clr-muted);
+}
+
+.divisions ul {
+  color: var(--clr-text-primary);
+}
+
+.footnote {
+  margin: 0.9rem 0 0;
+  color: var(--clr-muted);
+  font-size: 0.9rem;
+}
+
+.skins {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.skins li {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* The figures are slim and centred, so a portrait format only removes empty sides */
+.skins li > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.skins span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  color: var(--clr-text-primary);
+  font-weight: 600;
+}
+
+.skins span img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.extras {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 2.75rem;
+}
+
+.extras section {
+  padding: 1.5rem;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+}
+
+.extras h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+  margin: 0 0 0.6rem;
+}
+
+.extras h2 img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.extras p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1200px) {
+  .differences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  const divisionName = {
-    1: 'Bronze',
-    2: 'Silber',
-    3: 'Gold',
-    4: 'Platin',
-    5: 'Diamant',
-    6: 'Phönix',
+  .divisions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  const divisionIconUrls = computed(() => {
-    return {
-      1: new URL('../../assets/images/ranks/bronze.webp', import.meta.url).href,
-      2: new URL('../../assets/images/ranks/silver.webp', import.meta.url).href,
-      3: new URL('../../assets/images/ranks/gold.webp', import.meta.url).href,
-      4: new URL('../../assets/images/ranks/platinum.webp', import.meta.url).href,
-      5: new URL('../../assets/images/ranks/diamond.webp', import.meta.url).href,
-      6: new URL('../../assets/images/ranks/phoenix.webp', import.meta.url).href,
-    };
-  });
-
-  const getDivisionName = (division) => {
-    return divisionName[division] || 'Unbekannt'
+  .divisions > li:nth-child(4) {
+    border-left: 0;
   }
 
-  const getDivisionIconPath = (division) => {
-    return divisionIconUrls.value[division];
-  }
-  
-  const getDivisionRequirements = (division) => {
-    return divisionRequirements[division] || 'Zu definieren'
-  }
-  
-  const getDivisionRewards = (division) => {
-    return divisionRewards[division] || ' '
-  }
-  </script>
-  
-  <style scoped>
-  ul {
-    margin-left: 1.5rem;
-    margin-bottom: 1.5rem;
-  }
-  
-  li {
-    margin-bottom: 0.5rem;
-  }
-  
-  p {
-    margin-bottom: 0.5rem;
-  }	
-  
-  .reward-showcase {
-    margin-top: 3rem;
+  .divisions > li:nth-child(n + 4) {
+    border-top: 1px solid var(--clr-line);
   }
 
-  .range-system-wiki h2,
-  .range-system-wiki h3 {
-    color: var(--clr-primary);
-    margin-bottom: 1rem;
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
   }
-  
-  .range-system-wiki h4 {
-    color: var(--clr-text-secondary);
-    margin-top: 1rem;
-    margin-bottom: 1rem;
+}
+
+@media (max-width: 760px) {
+  .differences {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .range-system-wiki p,
-  .range-system-wiki li {
-    color: var(--clr-text-secondary); 
+  .divisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  
-  .ranks-table-container {
-    overflow-x: auto;
-    margin: 2rem 0;
+
+  .divisions > li:nth-child(n) {
+    border-left: 0;
   }
-  
-  .modern-ranks-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    box-shadow: 0 6px 25px var(--clr-box-shadow); 
-    border-radius: 12px; 
-    overflow: hidden;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-    background: var(--clr-surface-2); 
-    color: var(--clr-text-secondary);
+
+  .divisions > li:nth-child(even) {
+    border-left: 1px solid var(--clr-line);
   }
-  
-  .modern-ranks-table thead {
-    background: var(--clr-surface); 
+
+  .divisions > li:nth-child(n + 3) {
+    border-top: 1px solid var(--clr-line);
   }
-  
-  .modern-ranks-table th {
-    padding: 1.2rem 1rem; 
-    text-align: left;
-    font-weight: 600;
-    letter-spacing: 0.75px; 
-    text-transform: uppercase;
-    font-size: 0.85rem; 
-    color: var(--clr-primary-light);
-    background-color: var(--clr-surface-3);
-    border-bottom: 2px solid var(--clr-primary-light); 
-  }
-  
-  .modern-ranks-table td {
-    padding: 1rem;
-    border-bottom: 1px solid var(--clr-border); 
-    transition: background-color 0.3s ease;
-    color: var(--clr-text-secondary);
-    vertical-align: middle; 
-  }
-  
-  .modern-ranks-table tbody tr:last-child td {
-    border-bottom: none; 
-  }
-  
-  .rank-row {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease;
-    position: relative;
-    z-index: 1;
-  }
-  
-  .rank-row:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px var(--clr-box-shadow); 
-    z-index: 2;
-    background: #3a3a3a; 
-  }
-  
-  .rank-row:hover td {
-    color: var(--clr-text-primary); 
-  }
-  
-  .level-cell {
-    min-width: 200px;
-    color: var(--clr-text-secondary); 
-    font-weight: 500;
-  }
-  
-  .level-info {
-    display: flex;
-    align-items: center;
-    gap: 12px; 
-  }
-  
-  .level-icon-container {
-    width: 65px; 
-    height: 65px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background-color: var(--clr-surface-3); 
-    border-radius: 50%;
-    transition: background-color 0.3s ease;
-  }
-  
-  .rank-row:hover .level-icon-container {
-    background-color: var(--clr-surface-4); 
-  }
-  
-  .level-icon {
-    width: 64px; 
-    height: 64px;
-    object-fit: contain;
-    margin-top: 10spx;
-    transition: transform 0.3s ease;
-  }
-  
-  .rank-row:hover .level-icon {
-    transform: scale(1.1); 
-  }
-  
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(15px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  
-  .rank-row {
-    animation: fadeIn 0.6s ease forwards;
-    opacity: 0;
-  }
-  
-  @media (max-width: 768px) {
-    .modern-ranks-table {
-      font-size: 0.9rem;
-      box-shadow: 0 4px 15px var(--clr-box-shadow);
-      border-radius: 8px;
-    }
-  
-    .modern-ranks-table th,
-    .modern-ranks-table td {
-      padding: 0.8rem;
-    }
-  
-    .level-cell {
-      min-width: 150px;
-    }
-  
-    .level-icon-container {
-      width: 32px;
-      height: 32px;
-    }
-  
-    .level-icon {
-      width: 22px;
-      height: 22px;
-    }
-  
-    p {
-      margin-bottom: 1rem;
-    }
-  }
-  
-  .rank-row:nth-child(1) { animation-delay: 0.05s; }
-  .rank-row:nth-child(2) { animation-delay: 0.1s; }
-  .rank-row:nth-child(3) { animation-delay: 0.15s; }
-  .rank-row:nth-child(4) { animation-delay: 0.2s; }
-  .rank-row:nth-child(5) { animation-delay: 0.25s; }
-  .rank-row:nth-child(6) { animation-delay: 0.3s; }
-  
-  /* Glow Effects Showcase */
-  .rewards-showcase {
-    margin: 2rem 0;
-  }
-  
-  .rewards-showcase h4 {
-    color: var(--clr-primary-light);
-    margin-bottom: 1rem;
-    font-size: 1.2rem;
-  }
-  
-  .glow-effects-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2rem;
-    justify-content: center;
-    margin-top: 1.5rem;
-  }
-  
-  .glow-effect-example {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+
+  /* Swipe through the skins instead of shrinking them */
+  .skins {
+    grid-template-columns: repeat(5, 62%);
     gap: 0.75rem;
-  }
-  
-  .glow-frame {
-    width: 100px;
-    height: 100px;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: box-shadow 0.3s ease;
-  }
-  
-  .glow-content {
-    width: 80px;
-    height: 80px;
-    border-radius: 12px;
-    background-color: var(--clr-surface-3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .glow-icon {
-    width: 64px;
-    height: 64px;
-    object-fit: contain;
-  }
-  
-  .glow-label {
-    font-weight: 600;
-    color: var(--clr-text-primary);
-  }
-  
-  .division-1 {
-    box-shadow: 0 0 20px rgba(138, 73, 3, 0.872);
-  }
-  
-  .division-2 {
-    box-shadow: 0 0 20px rgba(192, 192, 192, 0.872); 
-  }
-  
-  .division-3 {
-    box-shadow: 0 0 20px rgba(255, 215, 0, 0.872); 
-  }
-  
-  .division-4 {
-    box-shadow: 0 0 20px rgba(1, 108, 133, 0.872);
-  }
-  
-  .division-5 {
-    box-shadow: 0 0 20px rgba(126, 12, 255, 0.872);
-  }
-  
-  .division-6 {
-    box-shadow: 0 0 20px rgba(255, 89, 0, 0.872);
-  }
-  
-  @media (max-width: 768px) {
-    .glow-effects-container {
-      gap: 1rem;
-    }
-    
-    .glow-frame {
-      width: 80px;
-      height: 80px;
-    }
-    
-    .glow-content {
-      width: 64px;
-      height: 64px;
-    }
-    
-    .glow-icon {
-      width: 48px;
-      height: 48px;
-    }
-
-    .ttt-rewards-image {
-      max-width: 100%;
-      width: 100%;
-    }
-  }
-  
-  .ttt-rewards-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0.75rem 0 1.5rem;
-    width: 100%;
-    max-width: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
   }
 
-  .ttt-rewards-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    width: 100%;
+  .skins li {
+    scroll-snap-align: start;
   }
-
-  .ttt-rewards-showcase {
-    width: 100%;
-  }
-
-  .ttt-rewards-showcase h4 {
-    text-align: center;
-    margin: 0.25rem 0 0.5rem;
-  }
-  
-  .ttt-rewards-image {
-    max-width: 100%;
-    height: auto;
-    border: 4px solid var(--clr-border);
-    border-radius: 8px;
-    box-shadow: 0 4px 15px var(--clr-box-shadow);
-    display: block;
-  }
-
-  .rewards-section {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2.5rem;
-    margin: 2.5rem 0 3rem 0;
-    justify-content: flex-start;
-  }
-
-  .reward-card {
-    background: linear-gradient(135deg, var(--clr-surface-2) 0%, var(--clr-surface-3) 100%);
-    border-radius: 18px;
-    box-shadow: 0 6px 32px var(--clr-box-shadow);
-    padding: 2.5rem 2.5rem 2rem 2.5rem;
-    max-width: 540px;
-    min-width: 320px;
-    flex: 1 1 320px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-bottom: 1.5rem;
-    border: 1.5px solid var(--clr-border);
-    transition: box-shadow 0.3s, border 0.3s;
-  }
-  .reward-card:hover {
-    box-shadow: 0 10px 40px var(--clr-box-shadow-orange);
-    border: 1.5px solid var(--clr-primary);
-  }
-  .reward-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-  }
-  .reward-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: var(--clr-surface-3);
-    box-shadow: 0 2px 8px var(--clr-box-shadow);
-    object-fit: contain;
-  }
-  .reward-card h3 {
-    color: var(--clr-primary-light);
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-  }
-  .reward-card p {
-    color: var(--clr-text-secondary);
-    margin-bottom: 1.1rem;
-    text-align: center;
-  }
-  .reward-note {
-    font-size: 0.85rem;
-    color: var(--clr-text-secondary);
-    margin-top: auto;
-  }
-  
-  @media (max-width: 1100px) {
-    .rewards-section {
-      flex-direction: column;
-      align-items: center;
-      gap: 2rem;
-    }
-    .reward-card {
-      max-width: 95vw;
-      min-width: 0;
-      width: 100%;
-      padding: 1.5rem 1rem 1rem 1rem;
-    }
-  }
-
-  .apex-image {
-    max-width: 120px;
-    width: 100%;
-    height: auto;
-    margin: 0.5rem 0 1rem 0;
-    display: block;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px var(--clr-box-shadow);
-  }
-  </style>
+}
+</style>

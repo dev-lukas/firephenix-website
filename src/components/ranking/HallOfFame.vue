@@ -1,333 +1,444 @@
 <template>
-  <div class="hall-of-fame">
-    <div v-if="loading" class="hof-loading">
-      <div class="loader"></div>
-      <span>Lade Hall of Fame...</span>
-    </div>
+  <p v-if="failed" class="message">
+    Die Hall of Fame konnte nicht geladen werden.
+  </p>
+  <div v-else-if="loaded" class="hall">
+    <div class="stage" :class="{ shared: champions }">
+      <section v-if="legend" class="legend">
+        <div class="light" aria-hidden="true"></div>
+        <p class="kicker">Die meisten Rekorde</p>
+        <router-link :to="`/ranking/player-${legend.id}`" class="legend-player">
+          <img :src="getLevelImage(legend.level)" alt="" />
+          <span class="legend-name">{{ legend.name }}</span>
+        </router-link>
+        <ul class="titles">
+          <li v-for="title in legend.titles" :key="title">{{ title }}</li>
+        </ul>
+        <p v-if="rivals.length" class="rivals">
+          Dahinter:
+          <template v-for="(rival, index) in rivals" :key="rival.id">
+            <router-link :to="`/ranking/player-${rival.id}`">{{
+              rival.name
+            }}</router-link>
+            ({{ rival.titles.length }}){{
+              index < rivals.length - 1 ? ', ' : ''
+            }}
+          </template>
+        </p>
+      </section>
 
-    <div v-else class="hof-grid">
-      <div
-        v-for="(cat, index) in categories"
-        :key="cat.key"
-        class="hof-card"
-        :style="{
-          '--accent': cat.accent,
-          '--delay': (index * 80) + 'ms'
-        }"
-      >
-        <div class="card-accent"></div>
-
-        <div class="card-header">
-          <font-awesome-icon :icon="['fas', cat.icon]" class="cat-icon" />
-          <span class="cat-label">{{ cat.label }}</span>
+      <section v-if="champions" class="champions">
+        <img class="artwork" :src="artwork" alt="" />
+        <header>
+          <div>
+            <h2>
+              Phönix der Season {{ getRomanTimeString(champions.season) }}
+            </h2>
+            <p>Sie haben die Season im höchsten Rang beendet.</p>
+          </div>
+          <SegmentedTabs
+            v-if="seasons.length > 1"
+            v-model="selectedSeason"
+            :tabs="seasonTabs"
+            label="Season"
+          />
+        </header>
+        <div class="champion-list">
+          <router-link
+            v-for="player in champions.players"
+            :key="player.id"
+            :to="`/ranking/player-${player.id}`"
+          >
+            <img :src="phoenix" alt="" />
+            <span>{{ player.name }}</span>
+          </router-link>
         </div>
-
-        <template v-if="data[cat.key]?.length">
-          <!-- #1 Spotlight -->
-          <div class="spotlight" @click="goToProfile(data[cat.key][0].id)">
-            <div class="spotlight-avatar">
-              <img :src="getLevelImg(data[cat.key][0].level)" :alt="data[cat.key][0].name" />
-            </div>
-            <div class="spotlight-name">{{ data[cat.key][0].name }}</div>
-            <div class="spotlight-value">{{ cat.format(data[cat.key][0].value) }}</div>
-          </div>
-
-          <!-- #2 & #3 Runners-up -->
-          <div class="runners">
-            <div
-              v-for="(player, i) in data[cat.key].slice(1)"
-              :key="player.id"
-              class="runner"
-              @click="goToProfile(player.id)"
-            >
-              <span class="runner-rank">#{{ i + 2 }}</span>
-              <span class="runner-name">{{ player.name }}</span>
-              <span class="runner-value">{{ cat.format(player.value) }}</span>
-            </div>
-          </div>
-        </template>
-
-        <div v-else class="no-data">Keine Daten</div>
-      </div>
+      </section>
     </div>
+
+    <section v-for="group in groups" :key="group.title" class="group">
+      <h2>{{ group.title }}</h2>
+      <div class="records">
+        <RecordCard
+          v-for="record in group.records"
+          :key="record.key"
+          :record="record"
+          :entries="records[record.key]"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import SegmentedTabs from '../base/SegmentedTabs.vue';
+import RecordCard from './RecordCard.vue';
+import phoenix from '../../assets/images/ranks/phoenix.webp';
+import { SEASONS } from '../../services/cosmetics';
+import { getLevelImage } from '../../services/format';
+import {
+  RECORD_GROUPS,
+  getTitleHolders,
+  rankEntries,
+  type RecordEntry,
+} from '../../services/records';
+import { getRomanTimeString } from '../../services/romanTimeString';
 
-const router = useRouter();
-const loading = ref(true);
-const data = ref({});
+interface SeasonChampions {
+  season: number;
+  players: { id: number; name: string; level: number }[];
+}
 
-const categories = [
-  {
-    key: 'longest_streak',
-    label: 'Beharrlichster Spieler',
-    icon: 'fire',
-    accent: '#ff4500',
-    format: (v) => `${v} Tage`
-  },
-  {
-    key: 'current_streak',
-    label: 'Heißeste Streak',
-    icon: 'fire',
-    accent: '#ff6b35',
-    format: (v) => `${v} Tage aktiv`
-  },
-  {
-    key: 'most_logins',
-    label: 'Treuester Spieler',
-    icon: 'sign-in-alt',
-    accent: 'rgba(249, 133, 0, 0.9)',
-    format: (v) => `${v} Logins`
-  },
-  {
-    key: 'most_achievements',
-    label: 'Sammler',
-    icon: 'trophy',
-    accent: '#ffd700',
-    format: (v) => `${v} Achievements`
-  },
-  {
-    key: 'most_active_times',
-    label: 'Flexibelster Spieler',
-    icon: 'calendar-week',
-    accent: '#8E24AA',
-    format: (v) => `${v}/28 Zeitslots`
-  },
-  {
-    key: 'oldest_member',
-    label: 'Urgestein',
-    icon: 'clock',
-    accent: '#c0c0c0',
-    format: (v) => `${v} Tage dabei`
-  }
-];
+const loaded = ref(false);
+const failed = ref(false);
+const records = ref<Record<string, RecordEntry[]>>({});
+const seasons = ref<SeasonChampions[]>([]);
+const selectedSeason = ref('');
 
-const getLevelImg = (level) => {
-  return new URL(`../../assets/images/level/${level}.webp`, import.meta.url).href;
-};
+// A record nobody competes for is not shown
+const groups = computed(() =>
+  RECORD_GROUPS.map((group) => ({
+    ...group,
+    records: group.records.filter(
+      (record) => records.value[record.key]?.length === 3
+    ),
+  })).filter((group) => group.records.length)
+);
 
-const goToProfile = (id) => {
-  router.push(`/ranking/player-${id}`);
-};
+const shownKeys = computed(() =>
+  groups.value.flatMap((group) => group.records.map((record) => record.key))
+);
+const holders = computed(() => getTitleHolders(records.value, shownKeys.value));
+const legend = computed(() => holders.value[0]);
+const rivals = computed(() => holders.value.slice(1, 4));
+
+const seasonTabs = computed(() =>
+  seasons.value.map(({ season }) => ({
+    id: String(season),
+    label: `Season ${getRomanTimeString(season)}`,
+  }))
+);
+const champions = computed(() =>
+  seasons.value.find(({ season }) => String(season) === selectedSeason.value)
+);
+const artwork = computed(
+  () =>
+    (
+      SEASONS.find(({ season }) => season === champions.value?.season) ??
+      SEASONS[0]
+    ).banner
+);
 
 onMounted(async () => {
   try {
-    const res = await fetch('/api/ranking/hall-of-fame');
-    if (res.ok) {
-      data.value = await res.json();
-    }
-  } catch (e) {
-    console.error('Hall of Fame fetch failed:', e);
-  } finally {
-    loading.value = false;
+    const response = await fetch('/api/ranking/hall-of-fame');
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    const { season_champions: past = [], ...lists } = await response.json();
+    records.value = Object.fromEntries(
+      Object.entries(lists).map(([key, entries]) => [
+        key,
+        rankEntries(entries as RecordEntry[]),
+      ])
+    );
+    seasons.value = past;
+    selectedSeason.value = past.length ? String(past[0].season) : '';
+    loaded.value = true;
+  } catch (error) {
+    console.error('Hall of Fame fetch failed:', error);
+    failed.value = true;
   }
 });
 </script>
 
 <style scoped>
-.hall-of-fame {
-  padding: 1rem 0;
+.message {
+  padding: 4rem 1rem;
+  color: var(--clr-muted);
+  text-align: center;
 }
 
-.hof-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4rem 0;
-  color: var(--clr-text-secondary);
-  gap: 1rem;
-}
-
-.loader {
-  width: 40px;
-  height: 40px;
-  border: 3px solid var(--clr-surface-3);
-  border-radius: 50%;
-  border-top-color: var(--clr-primary);
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ── Grid ── */
-.hof-grid {
+.hall {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  gap: 2.25rem;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-/* ── Card ── */
-.hof-card {
+.legend,
+.champions {
+  position: relative;
+  isolation: isolate;
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 14px;
-  padding: 1.5rem;
-  position: relative;
+  border-radius: 16px;
   overflow: hidden;
+}
+
+.legend {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  opacity: 0;
-  transform: translateY(16px);
-  animation: card-up 0.5s var(--transition-smooth) var(--delay) forwards;
-  transition: transform 0.3s var(--transition-bounce),
-              box-shadow 0.3s var(--transition-smooth);
-}
-
-.hof-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3),
-              0 0 20px -8px var(--accent);
-}
-
-@keyframes card-up {
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Accent top border */
-.card-accent {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--accent);
-  opacity: 0.8;
-}
-
-/* ── Header ── */
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.cat-icon {
-  color: var(--accent);
-  font-size: 1.1rem;
-}
-
-.cat-label {
-  color: var(--clr-text-primary);
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-/* ── #1 Spotlight ── */
-.spotlight {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 0;
-  cursor: pointer;
-  transition: transform 0.2s ease;
-}
-
-.spotlight:hover {
-  transform: scale(1.03);
-}
-
-.spotlight-avatar {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--clr-surface-2);
-  border: 2px solid var(--accent);
-  display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  box-shadow: 0 0 20px -5px var(--accent);
+  padding: 2rem 1.5rem 1.75rem;
+  text-align: center;
 }
 
-.spotlight-avatar img {
-  width: 75%;
-  height: 75%;
-  object-fit: contain;
+.light {
+  position: absolute;
+  inset: -5rem 0 0;
+  z-index: -1;
+  background:
+    conic-gradient(
+      from 180deg at 50% 0%,
+      rgba(255, 226, 178, 0.32),
+      rgba(255, 214, 158, 0.11) 16deg,
+      transparent 31deg 329deg,
+      rgba(255, 214, 158, 0.11) 344deg,
+      rgba(255, 226, 178, 0.32)
+    ),
+    radial-gradient(
+      ellipse 50% 30% at 50% 62%,
+      rgba(255, 205, 140, 0.16),
+      transparent
+    );
+  -webkit-mask: linear-gradient(
+    180deg,
+    transparent,
+    #000 22%,
+    #000 45%,
+    transparent 96%
+  );
+  mask: linear-gradient(
+    180deg,
+    transparent,
+    #000 22%,
+    #000 45%,
+    transparent 96%
+  );
+  filter: blur(14px);
+  pointer-events: none;
 }
 
-.spotlight-name {
-  color: var(--clr-text-primary);
-  font-weight: 600;
+.kicker {
+  color: #d0d0d0;
   font-size: 1.05rem;
 }
 
-.spotlight-value {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 1.1rem;
-  letter-spacing: 0.3px;
-}
-
-/* ── Runners-up ── */
-.runners {
+.legend-player {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  border-top: 1px solid var(--clr-border);
-  padding-top: 0.75rem;
+  align-items: center;
+  max-width: 100%;
 }
 
-.runner {
+.legend-player img {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  filter: saturate(0.85) drop-shadow(0 16px 20px rgba(0, 0, 0, 0.5));
+  transition: transform 0.5s var(--transition-smooth);
+}
+
+.legend-player:hover img {
+  transform: translateY(-6px);
+}
+
+.legend-name {
+  max-width: 100%;
+  background: linear-gradient(
+    180deg,
+    #fbf0d6 12%,
+    var(--clr-place-1) 52%,
+    #8a6a38 105%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titles {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 1.1rem;
+  list-style: none;
+}
+
+.titles li {
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  background: var(--clr-primary-transparent);
+  color: var(--clr-primary-light);
+  font-size: 0.95rem;
+}
+
+.rivals {
+  color: var(--clr-muted);
+}
+
+.rivals a {
+  color: var(--clr-text-primary);
+}
+
+.rivals a:hover {
+  color: var(--clr-primary-light);
+}
+
+.artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.champions {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 2rem 1.5rem;
+}
+
+.champions::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--clr-surface) 82%, transparent),
+    color-mix(in srgb, var(--clr-surface) 60%, transparent) 40%,
+    color-mix(in srgb, var(--clr-surface) 94%, transparent)
+  );
+}
+
+.champions header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.champions h2 {
+  color: var(--clr-text-primary);
+  font-size: 1.7rem;
+}
+
+.champions p {
+  margin-top: 0.25rem;
+  color: #d0d0d0;
+}
+
+.champion-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  align-content: center;
+  flex: 1;
+  gap: 1.5rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.champion-list a {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.runner:hover {
-  background: var(--clr-transparent-light);
-}
-
-.runner-rank {
-  color: var(--clr-text-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
-  min-width: 22px;
-}
-
-.runner-name {
+  min-width: 0;
   color: var(--clr-text-primary);
-  font-size: 0.85rem;
-  flex: 1;
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
-.runner-value {
-  color: var(--clr-text-secondary);
-  font-size: 0.8rem;
-  font-weight: 500;
+.champion-list a:hover {
+  color: var(--clr-primary-light);
 }
 
-.no-data {
-  text-align: center;
-  color: var(--clr-text-secondary);
-  padding: 2rem 0;
-  font-size: 0.9rem;
+.champion-list img {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  filter: saturate(0.85) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+  transition: transform 0.4s var(--transition-smooth);
 }
 
-/* ── Responsive ── */
-@media (max-width: 1024px) {
-  .hof-grid {
-    grid-template-columns: repeat(2, 1fr);
+.champion-list a:hover img {
+  transform: translateY(-4px);
+}
+
+.champion-list span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group h2 {
+  margin-bottom: 1rem;
+  color: var(--clr-text-primary);
+  font-size: 1.4rem;
+}
+
+.records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (min-width: 1200px) {
+  .records {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stage.shared {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+
+  .champion-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  .hof-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 760px) {
+  .records {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .champions {
+    padding: 1.25rem;
   }
 
-  .spotlight-avatar {
-    width: 64px;
-    height: 64px;
+  .champion-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .champion-list a {
+    font-size: 0.95rem;
+  }
+
+  .champion-list img {
+    width: 76px;
+    height: 76px;
+  }
+
+  .legend-player img {
+    width: 170px;
+    height: 170px;
   }
 }
 </style>

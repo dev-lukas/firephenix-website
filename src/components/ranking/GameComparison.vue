@@ -4,13 +4,13 @@
     <div class="games-list">
       <div class="games-column">
         <div v-for="(game, index) in leftGames" :key="index" class="game-entry">
-          <span class="count">{{ leftGameCounts[index].value }}</span>
+          <span class="count">{{ leftGameCounts[index].value.toLocaleString('de-DE') }}</span>
           <span>{{ game.label }}</span>
         </div>
       </div>
       <div class="games-column">
         <div v-for="(game, index) in rightGames" :key="index" class="game-entry">
-          <span class="count">{{ rightGameCounts[index].value }}</span>
+          <span class="count">{{ rightGameCounts[index].value.toLocaleString('de-DE') }}</span>
           <span>{{ game.label }}</span>
         </div>
       </div>
@@ -89,7 +89,7 @@ watch(() => props.totalTime, (newValue) => {
 <style scoped>
 .games-comparison {
   background: var(--clr-surface);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
   border: 1px solid var(--clr-border);
   z-index: 1;
@@ -99,11 +99,8 @@ watch(() => props.totalTime, (newValue) => {
 
 .games-comparison h3 {
   color: var(--clr-text-primary);
-  font-size: 1.2rem;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--clr-border);
+  font-size: 1.15rem;
+  margin-bottom: 1rem;
 }
 
 .games-list {
@@ -120,7 +117,6 @@ watch(() => props.totalTime, (newValue) => {
 
 .game-entry {
   display: flex;
-  justify-content: center;
   gap: 0.5rem;
   color: var(--clr-text-secondary);
   font-size: 0.9rem;

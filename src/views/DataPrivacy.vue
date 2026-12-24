@@ -62,7 +62,7 @@
       unseren Weisungen und unter Einhaltung der DSGVO verarbeitet.
     </p>
 
-    <section class="privacy-section">
+    <section>
       <h2>3. Allgemeine Hinweise und Pflichtinformationen</h2>
       <h3>Datenschutz</h3>
       <p>
@@ -147,7 +147,7 @@
       </p>
     </section>
 
-    <section class="privacy-section">
+    <section>
       <h2>4. Datenerfassung auf dieser Website</h2>
       <h3>Server-Log-Dateien</h3>
       <p>
@@ -209,7 +209,9 @@
       <p>
         Wir nutzen keine Analyse-Tools oder Werbe-Plugins von Drittanbietern auf dieser Website.
       </p>
-    </section>    <section class="privacy-section">
+    </section>
+
+    <section>
       <h2>5. Steam OpenID und Benutzerkonto-Verwaltung</h2>
       <h3>Steam OpenID Authentifizierung</h3>
       <p>
@@ -266,7 +268,7 @@
         >
       </p>    </section>
 
-    <section class="privacy-section">
+    <section>
       <h2>6. TeamSpeak- und Discord-Integration</h2>
       <h3>Freiwillige Verknüpfung</h3>
       <p>
@@ -285,6 +287,17 @@
         <li>Ermöglichung von erweiterten Community-Features (z.B. permanente Channel)</li>
         <li>Verwaltung von Berechtigungen und Rollen</li>
       </ul>
+      <h3>Minecraft-Verknüpfung und Abstimmungen</h3>
+      <p>
+        Wenn Sie freiwillig einen Minecraft-Account eintragen, übermitteln wir 
+        den eingegebenen Namen an die Mojang AB (Schweden), um den Account zu 
+        prüfen. Gespeichert werden Name, Account-ID und Skin, damit Sie auf 
+        unserem Minecraft-Server spielen können. Bestätigen Sie den Account 
+        nicht innerhalb von 7 Tagen, löschen wir diese Daten wieder. Ihr Browser baut dabei keine 
+        Verbindung zu Mojang auf. Bei Abstimmungen über den Community Server 
+        speichern wir Ihre Auswahl zusammen mit Ihrer Steam-ID. Andere Nutzer 
+        sehen nur die Summe der Stimmen.
+      </p>
       <h3>Rechtsgrundlage</h3>
       <p>
         Die Verarbeitung erfolgt auf Grundlage Ihrer ausdrücklichen Einwilligung 
@@ -295,7 +308,7 @@
       </p>
     </section>
 
-    <section class="privacy-section">
+    <section>
       <h2>7. Speicherdauer</h2>
       <p>
         Wir speichern Ihre Daten nur so lange, wie es für die jeweiligen Zwecke 
@@ -304,6 +317,7 @@
       <ul>
         <li><strong>Steam-ID:</strong> Solange Ihr Benutzerkonto aktiv ist</li>
         <li><strong>TeamSpeak-/Discord-IDs:</strong> Bis zur Aufhebung der Verknüpfung</li>
+        <li><strong>Minecraft-Name, Account-ID und Skin:</strong> Bis zur Aufhebung der Verknüpfung</li>
         <li><strong>Nutzungsstatistiken:</strong> Solange Ihr Benutzerkonto aktiv ist</li>
         <li><strong>Session-Cookies:</strong> Bis zum Ende der Browser-Sitzung</li>
         <li><strong>Cookie-Einstellungen:</strong> 1 Jahr ab letztem Besuch</li>
@@ -314,7 +328,7 @@
       </p>
     </section>
 
-    <section class="privacy-section">
+    <section>
       <h2>8. Ihre Rechte als Betroffener</h2>
       <p>
         Ihnen stehen bezüglich Ihrer bei uns gespeicherten Daten verschiedene
@@ -397,85 +411,3 @@
 <script setup lang="ts">
 import BaseLegalPage from '../components/base/BaseLegalPage.vue';
 </script>
-
-<style scoped>
-.privacy-page {
-  min-height: 100vh;
-  background-color: var(--clr-background);
-  padding: 80px 20px 40px;
-  color: var(--clr-text-primary);
-}
-
-.page-title {
-  text-align: center;
-  font-size: 2.5rem;
-  margin-bottom: 3rem;
-  color: var(--clr-text-primary);
-}
-
-.privacy-content {
-  max-width: 800px;
-  margin: 0 auto;
-  background: var(--clr-surface);
-  border-radius: 15px;
-  padding: 2rem;
-  border: 1px solid var(--clr-border);
-}
-
-.privacy-section {
-  margin-bottom: 2rem;
-  padding-bottom: 2rem;
-  border-bottom: 1px solid var(--clr-border);
-}
-
-.privacy-section:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
-  padding-bottom: 0;
-}
-
-.privacy-section h2 {
-  color: var(--clr-primary);
-  font-size: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-.privacy-section p {
-  color: var(--clr-text-secondary);
-  line-height: 1.6;
-  margin-bottom: 1rem;
-}
-
-.privacy-section ul {
-  list-style: none;
-  padding-left: 1rem;
-}
-
-.privacy-section li {
-  color: var(--clr-text-secondary);
-  margin-bottom: 0.5rem;
-  position: relative;
-  padding-left: 1.5rem;
-}
-
-.privacy-section li:before {
-  content: '•';
-  color: var(--clr-primary);
-  position: absolute;
-  left: 0;
-}
-
-@media (max-width: 768px) {
-  .privacy-content {
-    padding: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 2rem;
-  }
-
-  .privacy-section h2 {
-    font-size: 1.3rem;
-  }
-}
-</style>

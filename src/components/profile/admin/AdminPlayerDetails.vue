@@ -1,894 +1,519 @@
 <template>
-  <Transition name="admin-reveal" mode="out-in">
-    <section v-if="player" :key="player.id" class="admin-panel player-details">
-      <div class="player-header">
-        <div>
-          <p class="eyebrow">Ausgewählter Spieler</p>
-          <h3>{{ player.name }}</h3>
-          <div class="chip-row">
-            <span class="id-chip steam"
-              >Steam {{ player.steam_id || 'nicht verlinkt' }}</span
-            >
-            <span class="id-chip discord"
-              >Discord {{ player.discord_id || 'nicht verlinkt' }}</span
-            >
-            <span class="id-chip teamspeak"
-              >TeamSpeak {{ player.teamspeak_id || 'nicht verlinkt' }}</span
-            >
-          </div>
+  <div class="details">
+    <section class="card">
+      <header>
+        <img class="emblem" :src="getLevelImage(player.level)" alt="" />
+        <div class="title">
+          <h2>{{ player.name }}</h2>
+          <p>
+            {{ formatLevel(player.level)
+            }}<template v-if="rank"> · {{ rank.name }}</template> · dabei seit
+            {{ formatDate(player.created_at) }}
+          </p>
         </div>
-        <div class="rank-summary">
-          <span class="status-pill">Level {{ player.level }}</span>
-          <span class="status-pill">Division {{ player.division }}</span>
-          <span
-            :class="[
-              'status-pill',
-              player.ranking.disabled ? 'danger' : 'success',
-            ]"
+        <dl class="ids">
+          <div>
+            <dt>Spieler-ID</dt>
+            <dd>{{ player.id }}</dd>
+          </div>
+          <div>
+            <dt>Steam</dt>
+            <dd v-if="player.steam_id">
+              <a
+                :href="`https://steamcommunity.com/profiles/${player.steam_id}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ player.steam_id }}</a
+              >
+              <CopyButton :value="player.steam_id" label="SteamID kopieren" />
+            </dd>
+            <dd v-else class="none">nicht verbunden</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div v-if="player.ranking.disabled" class="excluded">
+        <p>
+          <strong>Aus der Rangliste ausgeschlossen</strong>
+          seit {{ formatDate(player.ranking.disabled_at)
+          }}<template v-if="player.ranking.disabled_reason"
+            >. Grund: {{ player.ranking.disabled_reason }}</template
           >
-            {{
-              player.ranking.disabled ? 'Ranking deaktiviert' : 'Ranking aktiv'
-            }}
-          </span>
-        </div>
+        </p>
+        <button type="button" @click="$emit('action', 'include')">
+          Wieder aufnehmen
+        </button>
       </div>
 
-      <div class="detail-grid">
-        <article
-          v-for="platform in platforms"
-          :key="platform"
-          class="platform-card"
-          :class="platform"
-        >
-          <header>
-            <strong>{{ platformLabel(platform) }}</strong>
-            <span>{{ platformId(platform) || 'nicht verlinkt' }}</span>
-          </header>
-          <dl>
-            <div>
-              <dt>Gesamtzeit</dt>
-              <dd>
-                {{ formatMinutes(player.platform_time[platform]?.total_time) }}
-              </dd>
-            </div>
-            <div>
-              <dt>Saisonzeit</dt>
-              <dd>
-                {{ formatMinutes(player.platform_time[platform]?.season_time) }}
-              </dd>
-            </div>
-            <div>
-              <dt>Channel</dt>
-              <dd>{{ player.channels[platform] || 'kein Channel' }}</dd>
-            </div>
-            <div>
-              <dt>Move-Shield</dt>
-              <dd>
-                {{ player.moveable[platform] ? 'bewegbar' : 'geschützt' }}
-              </dd>
-            </div>
-            <div>
-              <dt>Heatmap</dt>
-              <dd>{{ heatmapText(platform) }}</dd>
-            </div>
-            <div>
-              <dt>Streak</dt>
-              <dd>{{ streakText(platform) }}</dd>
-            </div>
-          </dl>
-        </article>
-      </div>
-
-      <div class="action-grid">
-        <section class="action-panel">
-          <h4>Ranking übertragen</h4>
-          <AdminPlayerPicker
-            :admin-fetch="adminFetch"
-            :selected="transferTarget"
-            label="Zielspieler"
-            @update:selected="$emit('update:transferTarget', $event)"
-          />
-          <div
-            class="platform-chip-row"
-            role="group"
-            aria-label="Plattformen für den Transfer"
-          >
-            <label
-              v-for="platform in platforms"
-              :key="platform"
-              :class="[
-                'platform-chip',
-                platform,
-                {
-                  selected: transferPlatforms.includes(platform),
-                  disabled: !platformId(platform),
-                },
-              ]"
+      <table>
+        <thead>
+          <tr>
+            <td></td>
+            <th v-for="column in columns" :key="column.platform" scope="col">
+              <img :src="column.image" alt="" />{{ column.name }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(label, index) in ROWS" :key="label">
+            <th scope="row">{{ label }}</th>
+            <td
+              v-for="column in columns"
+              :key="column.platform"
+              :class="{ none: !column.values[index] }"
             >
-              <input
-                v-model="transferPlatformsModel"
-                type="checkbox"
-                :value="platform"
-                :disabled="!platformId(platform)"
+              <span>{{ column.values[index] ?? '–' }}</span>
+              <CopyButton
+                v-if="index === ROWS.length - 1 && column.values[index]"
+                :value="column.values[index]"
+                :label="`${column.name} ID kopieren`"
               />
-              {{ platformLabel(platform) }}
-            </label>
-          </div>
-          <textarea
-            :value="transferReason"
-            class="admin-textarea"
-            placeholder="Grund für den Ranking-Transfer"
-            @input="
-              $emit(
-                'update:transferReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="primary"
-            :disabled="
-              !transferTarget ||
-              transferPlatforms.length === 0 ||
-              !transferReason.trim()
-            "
-            @click="$emit('review', 'transfer')"
-          >
-            Ranking übertragen
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Account-Verknüpfungen</h4>
-          <label class="field">
-            Plattform für Steam-Unlinking
-            <select
-              :value="unlinkPlatform"
-              class="admin-input"
-              @change="
-                $emit(
-                  'update:unlinkPlatform',
-                  ($event.target as HTMLSelectElement).value as Platform
-                )
-              "
-            >
-              <option value="teamspeak">TeamSpeak</option>
-              <option value="discord">Discord</option>
-            </select>
-          </label>
-          <textarea
-            :value="unlinkReason"
-            class="admin-textarea"
-            placeholder="Grund für das Steam-Unlinking"
-            @input="
-              $emit(
-                'update:unlinkReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="secondary"
-            :disabled="!platformId(unlinkPlatform) || !unlinkReason.trim()"
-            @click="$emit('review', 'unlink')"
-          >
-            Steam-Verknüpfung lösen
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Ignore-Rolle</h4>
-          <label class="field">
-            Plattform
-            <select
-              :value="ignorePlatform"
-              class="admin-input"
-              @change="
-                $emit(
-                  'update:ignorePlatform',
-                  ($event.target as HTMLSelectElement).value as Platform
-                )
-              "
-            >
-              <option value="teamspeak">TeamSpeak</option>
-              <option value="discord">Discord</option>
-            </select>
-          </label>
-          <textarea
-            :value="ignoreReason"
-            class="admin-textarea"
-            placeholder="Grund für die Ignore-Rolle"
-            @input="
-              $emit(
-                'update:ignoreReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="secondary"
-            :disabled="!platformId(ignorePlatform) || !ignoreReason.trim()"
-            @click="$emit('review', 'ignoreRole')"
-          >
-            Ignore-Rolle zuweisen
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Season Skin vergeben</h4>
-          <p v-if="player.steam_id" class="action-copy">
-            SteamID64 wird automatisch vom ausgewählten Spieler genutzt.
-          </p>
-          <p v-else class="warning-copy">
-            Dieser Spieler hat keine SteamID. Season Skin kann nicht vergeben
-            werden.
-          </p>
-          <label class="field">
-            Tier
-            <select
-              :value="skinTier"
-              class="admin-input"
-              @change="
-                $emit(
-                  'update:skinTier',
-                  Number(($event.target as HTMLSelectElement).value)
-                )
-              "
-            >
-              <option v-for="tier in [2, 3, 4, 5, 6]" :key="tier" :value="tier">
-                Tier {{ tier }}
-              </option>
-            </select>
-          </label>
-          <textarea
-            :value="skinReason"
-            class="admin-textarea"
-            placeholder="Grund für den Grant"
-            @input="
-              $emit(
-                'update:skinReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="primary"
-            :disabled="!player.steam_id || !skinReason.trim()"
-            @click="$emit('review', 'seasonSkin')"
-          >
-            Skin vergeben
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Rankingzeit korrigieren</h4>
-          <p v-if="!canEditProfile" class="warning-copy">
-            Zeitkorrekturen sind nur für aktive Spieler mit verlinkter Plattform
-            möglich.
-          </p>
-          <label class="field">
-            Plattform
-            <select
-              :value="timePlatform"
-              class="admin-input"
-              :disabled="!canEditProfile"
-              @change="
-                $emit(
-                  'update:timePlatform',
-                  ($event.target as HTMLSelectElement).value as Platform
-                )
-              "
-            >
-              <option
-                v-for="platform in linkedPlatforms"
-                :key="platform"
-                :value="platform"
-              >
-                {{ platformLabel(platform) }}
-              </option>
-            </select>
-          </label>
-          <div class="time-input-grid">
-            <label class="field">
-              Gesamtzeit (Minuten)
-              <input
-                :value="timeTotal"
-                class="admin-input"
-                type="number"
-                min="0"
-                step="1"
-                :disabled="!canEditProfile"
-                @input="
-                  $emit(
-                    'update:timeTotal',
-                    Number(($event.target as HTMLInputElement).value)
-                  )
-                "
-              />
-            </label>
-            <label class="field">
-              Saisonzeit (Minuten)
-              <input
-                :value="timeSeason"
-                class="admin-input"
-                type="number"
-                min="0"
-                step="1"
-                :disabled="!canEditProfile"
-                @input="
-                  $emit(
-                    'update:timeSeason',
-                    Number(($event.target as HTMLInputElement).value)
-                  )
-                "
-              />
-            </label>
-          </div>
-          <p v-if="timeInvalid" class="warning-copy">
-            Saisonzeit darf nicht größer als Gesamtzeit sein.
-          </p>
-          <textarea
-            :value="timeReason"
-            class="admin-textarea"
-            placeholder="Grund für die Zeitkorrektur"
-            :disabled="!canEditProfile"
-            @input="
-              $emit(
-                'update:timeReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="primary"
-            :disabled="!canEditProfile || timeInvalid || !timeReason.trim()"
-            @click="$emit('review', 'timeUpdate')"
-          >
-            Zeit speichern
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Beitrittsdatum</h4>
-          <p v-if="!canEditProfile" class="warning-copy">
-            Beitrittsdatum kann nur für aktive Spieler mit verlinkter Plattform
-            geändert werden.
-          </p>
-          <label class="field">
-            Datum
-            <input
-              :value="joinDate"
-              class="admin-input"
-              type="date"
-              :max="today"
-              :disabled="!canEditProfile"
-              @input="
-                $emit(
-                  'update:joinDate',
-                  ($event.target as HTMLInputElement).value
-                )
-              "
-            />
-          </label>
-          <textarea
-            :value="joinDateReason"
-            class="admin-textarea"
-            placeholder="Grund für die Datumsänderung"
-            :disabled="!canEditProfile"
-            @input="
-              $emit(
-                'update:joinDateReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <BaseButton
-            variant="secondary"
-            :disabled="!canEditProfile || !joinDate || !joinDateReason.trim()"
-            @click="$emit('review', 'joinDate')"
-          >
-            Datum speichern
-          </BaseButton>
-        </section>
-
-        <section class="action-panel">
-          <h4>Spezial-Achievements</h4>
-          <p v-if="!canEditProfile" class="warning-copy">
-            Achievements sind nur für aktive Spieler mit verlinkter Plattform
-            änderbar.
-          </p>
-          <label class="field">
-            Plattform
-            <select
-              :value="achievementPlatform"
-              class="admin-input"
-              :disabled="!canEditProfile"
-              @change="
-                $emit(
-                  'update:achievementPlatform',
-                  ($event.target as HTMLSelectElement).value as Platform
-                )
-              "
-            >
-              <option
-                v-for="platform in linkedPlatforms"
-                :key="platform"
-                :value="platform"
-              >
-                {{ platformLabel(platform) }}
-              </option>
-            </select>
-          </label>
-          <label class="field">
-            Achievement
-            <select
-              :value="achievementType || ''"
-              class="admin-input"
-              :disabled="!canEditProfile || specialAchievements.length === 0"
-              @change="
-                $emit(
-                  'update:achievementType',
-                  Number(($event.target as HTMLSelectElement).value)
-                )
-              "
-            >
-              <option
-                v-for="achievement in specialAchievements"
-                :key="achievement.achievement_type"
-                :value="achievement.achievement_type"
-              >
-                {{ achievement.name }}
-              </option>
-            </select>
-          </label>
-          <p class="action-copy">
-            Status: {{ achievementGranted ? 'vergeben' : 'nicht vergeben' }}
-          </p>
-          <textarea
-            :value="achievementReason"
-            class="admin-textarea"
-            placeholder="Grund für die Achievement-Änderung"
-            :disabled="!canEditProfile"
-            @input="
-              $emit(
-                'update:achievementReason',
-                ($event.target as HTMLTextAreaElement).value
-              )
-            "
-          ></textarea>
-          <div class="button-row">
-            <BaseButton
-              variant="primary"
-              :disabled="
-                !canEditProfile ||
-                !achievementType ||
-                achievementGranted ||
-                !achievementReason.trim()
-              "
-              @click="$emit('review', 'specialAchievementGrant')"
-            >
-              Vergeben
-            </BaseButton>
-            <BaseButton
-              variant="secondary"
-              :disabled="
-                !canEditProfile ||
-                !achievementType ||
-                !achievementGranted ||
-                !achievementReason.trim()
-              "
-              @click="$emit('review', 'specialAchievementRevoke')"
-            >
-              Entfernen
-            </BaseButton>
-          </div>
-        </section>
-      </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </section>
-  </Transition>
+
+    <div class="groups">
+      <section v-for="group in groups" :key="group.title" class="card">
+        <h3>{{ group.title }}</h3>
+        <button
+          v-for="item in group.items"
+          :key="item.action"
+          type="button"
+          class="action"
+          :class="{ danger: item.danger }"
+          :disabled="!!item.blocked"
+          @click="$emit('action', item.action)"
+        >
+          <font-awesome-icon :icon="item.icon" fixed-width />
+          <span>
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.blocked || item.info }}</small>
+          </span>
+          <font-awesome-icon
+            v-if="!item.blocked"
+            class="arrow"
+            :icon="faChevronRight"
+          />
+        </button>
+      </section>
+    </div>
+
+    <section class="history">
+      <h3>Was Admins hier geändert haben</h3>
+      <AdminLog :player-id="player.id" :revision="revision" />
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import BaseButton from '../../base/BaseButton.vue';
-import AdminPlayerPicker from './AdminPlayerPicker.vue';
-import type {
-  AdminFetch,
-  Platform,
-  PlayerDetail,
-  PlayerSummary,
-  SpecialAchievementDefinition,
-} from './types';
+import {
+  faArrowRightArrowLeft,
+  faAward,
+  faBan,
+  faCalendarDay,
+  faChevronRight,
+  faClock,
+  faLinkSlash,
+  faRotateLeft,
+  faShirt,
+  type IconDefinition,
+} from '@fortawesome/free-solid-svg-icons';
+import discordImage from '../../../assets/images/other/discord.webp';
+import teamspeakImage from '../../../assets/images/other/teamspeak.webp';
+import {
+  PLATFORMS,
+  editBlocker,
+  formatDate,
+  formatLastSeen,
+  linkedPlatforms,
+  platformId,
+  platformName,
+} from '../../../services/admin';
+import { getRank } from '../../../services/cosmetics';
+import {
+  formatLevel,
+  formatNumber,
+  formatTime,
+  getLevelImage,
+} from '../../../services/format';
+import type { PlayerAction, PlayerDetail } from '../../../types/admin';
+import AdminLog from './AdminLog.vue';
+import CopyButton from './CopyButton.vue';
 
-const props = defineProps<{
-  player: PlayerDetail | null;
-  adminFetch: AdminFetch;
-  transferTarget: PlayerSummary | null;
-  transferPlatforms: Platform[];
-  transferReason: string;
-  unlinkPlatform: Platform;
-  unlinkReason: string;
-  ignorePlatform: Platform;
-  ignoreReason: string;
-  skinTier: number;
-  skinReason: string;
-  specialAchievements: SpecialAchievementDefinition[];
-  timePlatform: Platform;
-  timeTotal: number;
-  timeSeason: number;
-  timeReason: string;
-  joinDate: string;
-  joinDateReason: string;
-  achievementPlatform: Platform;
-  achievementType: number | null;
-  achievementReason: string;
-}>();
+const props = defineProps<{ player: PlayerDetail; revision: number }>();
+defineEmits<{ (e: 'action', action: PlayerAction): void }>();
 
-const emit = defineEmits<{
-  (e: 'update:transferTarget', value: PlayerSummary | null): void;
-  (e: 'update:transferPlatforms', value: Platform[]): void;
-  (e: 'update:transferReason', value: string): void;
-  (e: 'update:unlinkPlatform', value: Platform): void;
-  (e: 'update:unlinkReason', value: string): void;
-  (e: 'update:ignorePlatform', value: Platform): void;
-  (e: 'update:ignoreReason', value: string): void;
-  (e: 'update:skinTier', value: number): void;
-  (e: 'update:skinReason', value: string): void;
-  (e: 'update:timePlatform', value: Platform): void;
-  (e: 'update:timeTotal', value: number): void;
-  (e: 'update:timeSeason', value: number): void;
-  (e: 'update:timeReason', value: string): void;
-  (e: 'update:joinDate', value: string): void;
-  (e: 'update:joinDateReason', value: string): void;
-  (e: 'update:achievementPlatform', value: Platform): void;
-  (e: 'update:achievementType', value: number): void;
-  (e: 'update:achievementReason', value: string): void;
-  (
-    e: 'review',
-    value:
-      | 'transfer'
-      | 'unlink'
-      | 'ignoreRole'
-      | 'seasonSkin'
-      | 'timeUpdate'
-      | 'joinDate'
-      | 'specialAchievementGrant'
-      | 'specialAchievementRevoke'
-  ): void;
-}>();
+const rank = computed(() => getRank(props.player.division));
 
-const platforms: Platform[] = ['teamspeak', 'discord'];
+const ROWS = [
+  'Zeit gesamt',
+  'Diese Season',
+  'Dieser Monat',
+  'Zuletzt aktiv',
+  'Logins',
+  'Move Shield',
+  'Eigener Channel',
+  'ID',
+];
 
-const transferPlatformsModel = computed({
-  get: () => props.transferPlatforms,
-  set: (value: Platform[]) => emit('update:transferPlatforms', value),
-});
-
-const linkedPlatforms = computed(() =>
-  platforms.filter((platform) => Boolean(platformId(platform)))
+const columns = computed(() =>
+  PLATFORMS.map((platform) => {
+    const { player } = props;
+    const id = platformId(player, platform);
+    const time = player.platform_time[platform];
+    const streak = player.login_streaks[platform];
+    return {
+      platform,
+      name: platformName(platform),
+      image: platform === 'discord' ? discordImage : teamspeakImage,
+      values: id
+        ? [
+            formatTime(time?.total_time ?? 0),
+            formatTime(time?.season_time ?? 0),
+            formatTime(time?.monthly_time ?? 0),
+            formatLastSeen(time?.last_update ?? null),
+            streak &&
+              `${formatNumber(streak.logins)}, längste Serie ${formatNumber(streak.longest_streak)}`,
+            player.moveable[platform] ? 'aus' : 'an',
+            player.channels[platform] ? 'ja' : 'nein',
+            id,
+          ]
+        : [],
+    };
+  })
 );
 
-const canEditProfile = computed(
-  () =>
-    Boolean(props.player) &&
-    !props.player?.ranking.disabled &&
-    linkedPlatforms.value.length > 0
-);
+interface ActionItem {
+  action: PlayerAction;
+  label: string;
+  info: string;
+  icon: IconDefinition;
+  blocked?: string | null;
+  danger?: boolean;
+}
 
-const timeInvalid = computed(
-  () =>
-    props.timeTotal < 0 ||
-    props.timeSeason < 0 ||
-    props.timeSeason > props.timeTotal
-);
-
-const today = new Date().toISOString().slice(0, 10);
-
-const achievementGranted = computed(() => {
-  if (!props.player || !props.achievementType) return false;
-  return props.player.special_achievements.some(
-    (achievement) =>
-      achievement.platform === props.achievementPlatform &&
-      achievement.achievement_type === props.achievementType
+const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
+  const { player } = props;
+  const blocked = editBlocker(player);
+  const linked = linkedPlatforms(player);
+  const achievements = new Set(
+    player.special_achievements.map(({ name }) => name)
   );
+  const skins = player.season_skins?.length ?? 0;
+  return [
+    {
+      title: 'Zeit',
+      items: [
+        {
+          action: 'time',
+          label: 'Zeit korrigieren',
+          info: 'Level und Rang werden neu berechnet',
+          icon: faClock,
+          blocked,
+        },
+        {
+          action: 'joinDate',
+          label: 'Beitrittsdatum ändern',
+          info: formatDate(player.created_at),
+          icon: faCalendarDay,
+          blocked,
+        },
+        {
+          action: 'transfer',
+          label: 'Zeit übertragen',
+          info: 'An einen anderen Spieler',
+          icon: faArrowRightArrowLeft,
+          blocked: linked.length ? null : 'Keine Plattform verbunden',
+        },
+      ],
+    },
+    {
+      title: 'Belohnungen',
+      items: [
+        {
+          action: 'skin',
+          label: 'TTT Skin vergeben',
+          info: skins
+            ? `Hat schon ${skins} ${skins === 1 ? 'Skin' : 'Skins'}`
+            : 'Hat noch keinen Skin',
+          icon: faShirt,
+          blocked: player.steam_id ? null : 'Kein Steam-Konto verbunden',
+        },
+        {
+          action: 'achievement',
+          label: 'Errungenschaften',
+          info: [...achievements].join(', ') || 'Keine besondere',
+          icon: faAward,
+          blocked,
+        },
+      ],
+    },
+    {
+      title: 'Account',
+      items: [
+        {
+          action: 'unlink',
+          label: 'Plattform trennen',
+          info: 'Vom Steam-Konto lösen',
+          icon: faLinkSlash,
+          blocked: !player.steam_id
+            ? 'Kein Steam-Konto verbunden'
+            : linked.length
+              ? null
+              : 'Keine Plattform verbunden',
+        },
+        player.ranking.disabled
+          ? {
+              action: 'include',
+              label: 'Wieder aufnehmen',
+              info: 'Zurück in die Rangliste',
+              icon: faRotateLeft,
+            }
+          : {
+              action: 'exclude',
+              label: 'Ausschließen',
+              info: 'Aus der Rangliste nehmen',
+              icon: faBan,
+              danger: true,
+            },
+      ],
+    },
+  ];
 });
-
-const platformLabel = (platform: Platform) =>
-  platform === 'discord' ? 'Discord' : 'TeamSpeak';
-
-const platformId = (platform: Platform) => {
-  if (!props.player) return null;
-  return platform === 'discord'
-    ? props.player.discord_id
-    : props.player.teamspeak_id;
-};
-
-const formatMinutes = (minutes?: number) => {
-  if (minutes == null) return 'keine Daten';
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return `${hours}h ${rest}m`;
-};
-
-const heatmapText = (platform: Platform) => {
-  const heatmap = props.player?.activity_heatmap[platform];
-  if (!heatmap) return 'keine Aktivität';
-  return `${heatmap.slots} Slots · ${formatMinutes(heatmap.minutes)}`;
-};
-
-const streakText = (platform: Platform) => {
-  const streak = props.player?.login_streaks[platform];
-  if (!streak) return 'kein Streak';
-  return `${streak.current_streak} aktuell · ${streak.longest_streak} längster`;
-};
 </script>
 
 <style scoped>
-.admin-panel {
-  background: var(--clr-surface-2);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  padding: 1.25rem;
-}
-
-.player-details {
+.details {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-.player-header {
-  align-items: flex-start;
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
+.card {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
-.player-header h3,
-.eyebrow,
-.action-panel h4,
-.action-copy,
-.warning-copy {
-  margin: 0;
-}
-
-.player-header h3,
-.action-panel h4 {
-  color: var(--clr-text-primary);
-}
-
-.eyebrow {
-  color: var(--clr-primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.chip-row,
-.rank-summary,
-.platform-chip-row {
+header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  padding: 1.25rem 1.5rem;
 }
 
-.id-chip,
-.status-pill {
-  border-radius: 999px;
-  font-size: 0.78rem;
-  padding: 0.3rem 0.65rem;
+.emblem {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
 }
 
-.id-chip {
-  background: var(--clr-transparent-light);
-  border: 1px solid var(--clr-border);
-  color: var(--clr-text-secondary);
+.title {
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
-.id-chip.discord {
-  border-color: rgba(88, 101, 242, 0.36);
-}
-
-.id-chip.teamspeak {
-  border-color: rgba(37, 128, 195, 0.36);
-}
-
-.status-pill {
-  background: var(--clr-transparent-light);
+h2 {
   color: var(--clr-text-primary);
-  white-space: nowrap;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
 }
 
-.status-pill.success {
-  background: rgba(46, 204, 113, 0.16);
-  color: #69e698;
+.title p {
+  margin-top: 0.2rem;
+  color: var(--clr-muted);
 }
 
-.status-pill.danger {
-  background: rgba(220, 53, 69, 0.16);
-  color: #ff8f9a;
-}
-
-.detail-grid,
-.action-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.time-input-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.platform-card,
-.action-panel {
-  background: var(--clr-background);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  padding: 1rem;
-}
-
-.platform-card.discord {
-  border-color: rgba(88, 101, 242, 0.26);
-}
-
-.platform-card.teamspeak {
-  border-color: rgba(37, 128, 195, 0.26);
-}
-
-.platform-card header {
-  display: grid;
-  gap: 0.25rem;
-  margin-bottom: 0.9rem;
-}
-
-.platform-card header strong {
-  color: var(--clr-text-primary);
-}
-
-.platform-card header span,
-.action-copy,
-.warning-copy {
-  color: var(--clr-text-secondary);
-}
-
-.warning-copy {
-  color: #ffb0b8;
-}
-
-dl {
-  display: grid;
-  gap: 0.65rem;
-  margin: 0;
-}
-
-dl div {
+.ids {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
 }
 
 dt {
-  color: var(--clr-text-secondary);
+  color: var(--clr-muted);
+  font-size: 0.85rem;
 }
 
 dd {
-  color: var(--clr-text-primary);
-  margin: 0;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-
-.action-panel {
+  min-height: 32px;
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+  align-items: center;
+  color: var(--clr-text-primary);
 }
 
-.button-row {
+dd a {
+  color: var(--clr-primary-light);
+}
+
+.none,
+dd.none {
+  color: var(--clr-muted);
+}
+
+.excluded {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.field {
-  color: var(--clr-text-secondary);
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  text-align: left;
-}
-
-.admin-input,
-.admin-textarea {
-  background: var(--clr-background);
-  border: 1px solid var(--clr-border);
-  border-radius: 8px;
-  color: var(--clr-text-primary);
-  min-height: 42px;
-  padding: 0.75rem;
-  width: 100%;
-}
-
-.admin-textarea {
-  min-height: 86px;
-  resize: vertical;
-}
-
-.platform-chip {
   align-items: center;
-  background: var(--clr-transparent-light);
-  border: 1px solid var(--clr-border);
-  border-radius: 999px;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.5rem;
+  background: color-mix(in srgb, var(--clr-danger) 12%, transparent);
   color: var(--clr-text-primary);
+  line-height: 1.5;
+}
+
+.excluded button {
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--clr-danger);
+  border-radius: 10px;
+  background: none;
+  color: var(--clr-text-primary);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  display: inline-flex;
-  min-height: 38px;
-  padding: 0.45rem 0.8rem;
 }
 
-.platform-chip input {
-  inline-size: 1px;
-  opacity: 0;
-  position: absolute;
+.excluded button:hover {
+  background: color-mix(in srgb, var(--clr-danger) 25%, transparent);
 }
 
-.platform-chip.discord.selected {
-  background: rgba(88, 101, 242, 0.22);
-  border-color: var(--clr-discord);
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: var(--clr-text-primary);
 }
 
-.platform-chip.teamspeak.selected {
-  background: rgba(37, 128, 195, 0.22);
-  border-color: var(--clr-teamspeak);
+th,
+td {
+  padding: 0.5rem 1.5rem;
+  border-top: 1px solid var(--clr-line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-.platform-chip.disabled {
+th:first-child,
+td:first-child {
+  width: 22%;
+}
+
+tbody th {
+  color: var(--clr-muted);
+  font-weight: 400;
+  overflow-wrap: normal;
+}
+
+thead img {
+  width: 20px;
+  height: 20px;
+  margin-right: 0.5rem;
+  object-fit: contain;
+  vertical-align: -4px;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+  gap: 1.25rem;
+}
+
+h3 {
+  color: var(--clr-text-primary);
+  font-size: 1.05rem;
+}
+
+.groups h3 {
+  padding: 1.1rem 1.25rem 0.6rem;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-top: 1px solid var(--clr-line);
+  background: none;
+  color: var(--clr-primary-light);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.action:focus-visible {
+  outline-offset: -3px !important;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--clr-transparent-light);
+}
+
+.action span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.action strong {
+  display: block;
+  color: var(--clr-text-primary);
+  font-weight: 600;
+}
+
+.action small {
+  color: var(--clr-muted);
+  font-size: 0.88rem;
+}
+
+.action.danger {
+  color: var(--clr-danger);
+}
+
+.action:disabled {
+  color: var(--clr-muted);
   cursor: not-allowed;
-  opacity: 0.45;
 }
 
-.admin-reveal-enter-active,
-.admin-reveal-leave-active {
-  transition: all 0.22s ease;
+.action:disabled strong {
+  color: var(--clr-muted);
 }
 
-.admin-reveal-enter-from,
-.admin-reveal-leave-to {
-  opacity: 0;
-  transform: translateY(10px);
+.arrow {
+  color: var(--clr-muted);
+  font-size: 0.8rem;
 }
 
-@media (max-width: 980px) {
-  .detail-grid,
-  .action-grid,
-  .time-input-grid {
-    grid-template-columns: 1fr;
-  }
+.history h3 {
+  margin: 0.75rem 0 0.75rem;
 }
 
-@media (max-width: 640px) {
-  .player-header {
-    flex-direction: column;
+@media (max-width: 600px) {
+  header,
+  .excluded {
+    padding-inline: 1rem;
   }
 
-  dl div {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.15rem;
+  th,
+  td {
+    padding: 0.5rem 0.6rem;
+    font-size: 0.92rem;
   }
 
-  dd {
-    text-align: left;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-reveal-enter-active,
-  .admin-reveal-leave-active {
-    transition: none;
+  th:first-child,
+  td:first-child {
+    width: 30%;
+    padding-left: 1rem;
   }
 }
 </style>

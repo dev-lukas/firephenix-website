@@ -1,257 +1,272 @@
 <template>
   <div class="profile-page">
-    <div v-if="!isAuthenticated">
-      <Login />
-    </div>
-    <div v-else>
-      <div class="profile-container">
-        <div class="profile-header">
-          <h1>Mein Profil</h1>
-        </div>
+    <PageLayout v-if="status === 'checking'" aria-busy="true">
+      <template #sidebar
+        ><div class="skeleton skeleton-sidebar"></div
+      ></template>
+      <div class="skeleton skeleton-content"></div>
+    </PageLayout>
 
-        <div class="ranking-toggle">
-          <button 
-            v-for="tab in tabs"
-            :key="tab.id"
-            :class="{ 'active': activeTab === tab.id }"
-            class="toggle-button"
-            @click="navigateToTab(tab.id)"
-          >
-            <font-awesome-icon :icon="tabIcons[tab.id]" class="button-icon" />
-            <span>{{ tab.label }}</span>
-          </button>
-        </div>
+    <Login v-else-if="!authStore.isAuthenticated" />
 
-        <div v-show="activeTab === 'stats' && !loading" class="stats-container">
-          <div v-if="userData?.level == 0" class="info-message">
-            <div class="info-icon">
-              <font-awesome-icon :icon="['fas', 'info-circle']" />
-            </div>
-            <div class="info-content">
-              <h4>Account verlinken</h4>
-              <p>Du musst mindestens einen Account mit deinem Steam-Konto verlinken um deine
-                Statistiken zu sehen. Klicke auf "Einstellungen" um dies zu tun.
-              </p>
-              <BaseButton variant="primary" @click="activeTab = 'settings'">
-                Zu den Einstellungen
-              </BaseButton>
-            </div>
-          </div>
-          <div v-else>
-            <PlayerHeader
-            :name="userData?.name || 'Unbekannt'"
-            :level="userData?.level || 0"
-            :division="userData?.division || 0"
-            :best-division="userData?.best_division_achieved || 0"
-            />
+    <PageLayout v-else>
+      <template #sidebar>
+        <ProfileSidebar
+          :user="userData"
+          :groups="navGroups"
+          :active="activeSection"
+          @navigate="navigate"
+          @logout="handleLogout"
+        />
+      </template>
 
-            <LevelProgress
-              :level="userData?.level || 0"
-              :division="userData?.division || 0"
-              :total-time="userData?.total_time || 0"
-              :time-to-next-level="userData?.time_to_next_level || 0"
-              :season-time="userData?.season_time || 0"
-              :time-to-next-division="userData?.time_to_next_division || 0"
-            />
+      <div v-if="status === 'error'" class="load-error">
+        <h2>Dein Profil konnte nicht geladen werden</h2>
+        <p>Bitte versuche es gleich noch einmal.</p>
+        <BaseButton variant="primary" @click="loadUserData"
+          >Erneut laden</BaseButton
+        >
+      </div>
 
-            <PlayerStats
-              :total-time="userData?.total_time || 0"
-              :monthly-time="userData?.monthly_time || 0"
-              :weekly-time="userData?.weekly_time || 0"
-              :season-time="userData?.season_time || 0"
-              :daily-time="userData?.daily_time || 0"
-              :streak="userData?.login_streaks"
-            />
+      <Transition v-else-if="userData" name="page" mode="out-in">
+        <section :key="activeSection">
+          <PageHeader :title="section.title" :intro="section.intro" />
 
-            <PlatformBreakdown
-              :discord-time="userData?.platform_time?.discord || 0"
-              :teamspeak-time="userData?.platform_time?.teamspeak || 0"
-            />
-
-            <GameComparison :total-time="userData?.total_time || 0" />
-
-            <HeatMapChart
-              :heatmap-data="userData?.activity_heatmap || { data: {} }"
-            />
-
-            <PlayerAchievements v-if="userData" :player-id="String(userData.id)"/>
-          </div>
-        </div>
-
-        <div v-if="loading" class="loading-container">
-          <p>Lade Daten...</p>
-        </div>
-
-        <div v-show="activeTab === 'cosmetics'" class="skin-container">
-          <ProfileBorderDisplay 
-            :best-division="userData?.best_division_achieved || 0"
+          <ProfileOverview
+            v-if="activeSection === 'stats'"
+            :user="userData"
+            @navigate="navigate"
           />
-          <SkinUnlocker 
-            season-title="Season II"
-            :season-number="2"
-            :best-division="userData?.best_division_by_season?.[2] || 0"
-            :season-unlock-data="userData?.season_skins_unlocked?.[2] || {}"
+          <CosmeticsShop
+            v-else-if="activeSection === 'cosmetics'"
+            :user="userData"
             @reload-data="refreshUserData"
           />
-          <SkinUnlocker
-            season-title="Season I"
-            :season-number="1"
-            :best-division="userData?.best_division_by_season?.[1] || userData?.best_division_achieved || 0"
-            :season-unlock-data="userData?.season_skins_unlocked?.[1] || userData?.season_one_skins_unlocked"
-            @reload-data="refreshUserData"
-          />
-        </div>
-
-        <div v-show="activeTab === 'settings'" class="settings-container">
           <PlatformVerification
+            v-else-if="activeSection === 'settings'"
             :user-data="userData"
             @verification-success="refreshUserData"
           />
-          <MoveShield
-            :user-data="userData"
-            @reload-data="refreshUserData"
-            @channel-created="refreshUserData"
-          />
-          <ChannelCreation
-            :user-data="userData"
-            @channel-created="refreshUserData"
-          />
-
-          <div class="settings-section logout-section">
-            <h3>Abmelden</h3>
-            <p>Klicke hier um dich von deinem Account abzumelden.</p>
-            <BaseButton
-              variant="secondary"
-              class="logout-button"
-              @click="handleLogout"
-            >
-              Abmelden
-            </BaseButton>
+          <div v-else-if="activeSection === 'voice'" class="voice">
+            <section>
+              <h2 class="group-title">Move Shield</h2>
+              <p class="group-intro">
+                Schützt dich davor, in andere Channel verschoben zu werden.
+              </p>
+              <MoveShield
+                :user-data="userData"
+                @reload-data="refreshUserData"
+              />
+            </section>
+            <section>
+              <h2 class="group-title">Eigener Channel</h2>
+              <p class="group-intro">
+                Ein permanenter Voice Channel, der dir gehört.
+              </p>
+              <ChannelCreation
+                :user-data="userData"
+                @channel-created="refreshUserData"
+              />
+            </section>
           </div>
-        </div>
+          <AdminPlayers
+            v-else-if="activeSection === 'admin'"
+            v-model="adminPlayerId"
+          />
+          <AdminServer v-else-if="activeSection === 'admin-server'" />
+          <AdminCommunityServer
+            v-else-if="activeSection === 'admin-community'"
+            @open-player="openPlayer"
+          />
+          <AdminLog
+            v-else-if="activeSection === 'admin-log'"
+            @open-player="openPlayer"
+          />
+        </section>
+      </Transition>
+    </PageLayout>
 
-        <div v-if="activeTab === 'admin' && authStore.isAdmin" class="settings-container">
-          <AdminDashboard />
-        </div>
-      </div>
-    </div>
+    <ProfileToasts />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
-import type { Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  faChartSimple,
+  faClockRotateLeft,
+  faGamepad,
+  faHeadset,
+  faLink,
+  faPalette,
+  faServer,
+  faUsers,
+} from '@fortawesome/free-solid-svg-icons';
 import { useAuthStore } from '../services/auth';
-import Login from '../components/profile/Login.vue';
-import PlatformVerification from '../components/profile/PlatformVerification.vue';
-import ChannelCreation from '../components/profile/ChannelCreation.vue';
+import { countClaimable } from '../services/cosmetics';
+import { useToast } from '../composables/useToast';
 import type { UserProfile } from '../types/user';
 import BaseButton from '../components/base/BaseButton.vue';
-import PlayerHeader from '../components/ranking/PlayerHeader.vue';
-import LevelProgress from '../components/ranking/LevelProgress.vue';
-import PlayerStats from '../components/ranking/PlayerStats.vue';
-import GameComparison from '../components/ranking/GameComparison.vue';
-import HeatMapChart from '../components/ranking/HeatMapChart.vue';
+import AdminCommunityServer from '../components/profile/admin/AdminCommunityServer.vue';
+import AdminLog from '../components/profile/admin/AdminLog.vue';
+import AdminPlayers from '../components/profile/admin/AdminPlayers.vue';
+import AdminServer from '../components/profile/admin/AdminServer.vue';
+import ChannelCreation from '../components/profile/ChannelCreation.vue';
+import CosmeticsShop from '../components/profile/CosmeticsShop.vue';
+import Login from '../components/profile/Login.vue';
 import MoveShield from '../components/profile/MoveShield.vue';
-import PlayerAchievements from '../components/ranking/PlayerAchievements.vue';
-import PlatformBreakdown from '../components/ranking/PlatformBreakdown.vue';
-import SkinUnlocker from '../components/profile/SkinUnlocker.vue'; // Import the new component
-import ProfileBorderDisplay from '../components/profile/ProfileBorderDisplay.vue'; // Import the border display component
-import AdminDashboard from '../components/profile/AdminDashboard.vue';
+import PlatformVerification from '../components/profile/PlatformVerification.vue';
+import ProfileOverview from '../components/profile/ProfileOverview.vue';
+import ProfileSidebar from '../components/profile/ProfileSidebar.vue';
+import PageHeader from '../components/base/PageHeader.vue';
+import PageLayout from '../components/base/PageLayout.vue';
+import type { SideNavGroup } from '../components/base/SideNav.vue';
+import ProfileToasts from '../components/profile/ProfileToasts.vue';
 
-const authStore = useAuthStore();
-const userData: Ref<UserProfile | null> = ref(null);
-const activeTab = ref('stats');
-const loading = ref(true);
-
-const baseTabs = [
-  { id: 'stats', label: 'Statistiken' },
-  { id: 'cosmetics', label: 'Kosmetik' },
-  { id: 'settings', label: 'Einstellungen' },
-];
-
-const adminTab = { id: 'admin', label: 'Admin' };
-const tabs = computed(() => (authStore.isAdmin ? [...baseTabs, adminTab] : baseTabs));
-
-// Define proper type for tabIcons with index signature
-const tabIcons: { [key: string]: [string, string] } = {
-  stats: ['fas', 'chart-simple'],
-  cosmetics: ['fas', 'palette'],
-  settings: ['fas', 'cog'],
-  admin: ['fas', 'shield-alt'],
+// The ids are the URL hashes, so old links like /profile#cosmetics keep working
+const SECTIONS: Record<string, { title: string; intro?: string }> = {
+  stats: { title: 'Übersicht' },
+  cosmetics: {
+    title: 'Kosmetik',
+    intro:
+      'Dein Rang am Ende jeder Season bringt dir Rüstungen für den TTT Server.',
+  },
+  settings: {
+    title: 'Verbindungen',
+    intro:
+      'Verbinde deine Accounts, damit deine Zeit überall zählt und Belohnungen bei dir ankommen.',
+  },
+  voice: { title: 'Voice' },
+  admin: { title: 'Spieler' },
+  'admin-server': { title: 'TTT Server' },
+  'admin-community': { title: 'Community Server' },
+  'admin-log': {
+    title: 'Verlauf',
+    intro: 'Alles, was Admins geändert haben, das Neueste zuerst.',
+  },
 };
 
-const validTabs = computed(() => tabs.value.map(tab => tab.id));
+const authStore = useAuthStore();
+const { showToast } = useToast();
+const userData = ref<UserProfile | null>(null);
+const status = ref<'checking' | 'ready' | 'error'>('checking');
+const activeSection = ref('stats');
+const section = computed(() => SECTIONS[activeSection.value]);
 
-const navigateToTab = (tab: string) => {
-  if (validTabs.value.includes(tab)) {
-    activeTab.value = tab;
-    window.location.hash = tab;
+const navGroups = computed<SideNavGroup[]>(() => {
+  const groups: SideNavGroup[] = [
+    {
+      label: 'Profil',
+      items: [
+        { id: 'stats', label: 'Übersicht', icon: faChartSimple },
+        {
+          id: 'cosmetics',
+          label: 'Kosmetik',
+          icon: faPalette,
+          badge: countClaimable(userData.value),
+        },
+      ],
+    },
+    {
+      label: 'Einstellungen',
+      items: [
+        { id: 'settings', label: 'Verbindungen', icon: faLink },
+        { id: 'voice', label: 'Voice', icon: faHeadset },
+      ],
+    },
+  ];
+  if (authStore.isAdmin) {
+    groups.push({
+      label: 'Admin',
+      items: [
+        { id: 'admin', label: 'Spieler', icon: faUsers },
+        { id: 'admin-server', label: 'TTT Server', icon: faServer },
+        {
+          id: 'admin-community',
+          label: 'Community Server',
+          icon: faGamepad,
+        },
+        { id: 'admin-log', label: 'Verlauf', icon: faClockRotateLeft },
+      ],
+    });
   }
+  return groups;
+});
+
+const isAvailable = (id: string) =>
+  Object.hasOwn(SECTIONS, id) && (!id.startsWith('admin') || authStore.isAdmin);
+
+const navigate = (id: string) => {
+  if (!isAvailable(id) || id === activeSection.value) return;
+  activeSection.value = id;
+  window.location.hash = id;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+};
+
+// Kept here so the chosen player survives a look at the server or the history
+const adminPlayerId = ref<number | null>(null);
+const openPlayer = (id: number) => {
+  adminPlayerId.value = id;
+  navigate('admin');
 };
 
 const handleHashChange = () => {
-  const hash = window.location.hash.substring(1); 
-  if (validTabs.value.includes(hash)) {
-    activeTab.value = hash;
-  } else if (hash === 'admin' && !authStore.isAdmin) {
-    activeTab.value = 'stats';
-    window.location.hash = 'stats';
+  const id = window.location.hash.substring(1);
+  if (isAvailable(id)) activeSection.value = id;
+};
+
+const fetchUserData = async () => {
+  const response = await fetch('/api/user');
+  if (!response.ok) throw new Error(`Status ${response.status}`);
+  userData.value = await response.json();
+};
+
+const loadUserData = async () => {
+  try {
+    await fetchUserData();
+    status.value = 'ready';
+  } catch (error) {
+    console.error('Failed to fetch user data:', error);
+    status.value = 'error';
   }
 };
 
-onMounted(async () => {
-  await authStore.checkAuth();
-  if (authStore.isAuthenticated) {
-    try {
-      const response = await fetch('/api/user');
-      userData.value = await response.json();
-
-      const initialHash = window.location.hash.substring(1);
-      if (validTabs.value.includes(initialHash)) {
-        activeTab.value = initialHash;
-      } else if (initialHash === 'admin' && !authStore.isAdmin) {
-        activeTab.value = 'stats';
-        window.location.hash = 'stats';
-      } else if (
-        userData.value?.discord_id == null &&
-        userData.value?.teamspeak_id == null
-      ) {
-        activeTab.value = 'settings';
-        window.location.hash = 'settings';
-      } else {
-        window.location.hash = activeTab.value;
-      }
-    } catch (error) {
-      console.error('Failed to fetch user data:', error);
-    } finally {
-      loading.value = false;
-    }
-  }
-  
-  window.addEventListener('hashchange', handleHashChange);
-});
-
-watch(activeTab, (newTab) => {
-  if (!validTabs.value.includes(newTab)) {
-    activeTab.value = 'stats';
-    return;
-  }
-  if (window.location.hash.substring(1) !== newTab) {
-    window.location.hash = newTab;
-  }
-});
-
-const isAuthenticated = computed(() => authStore.isAuthenticated);
-
 const refreshUserData = async () => {
   try {
-    const response = await fetch('/api/user');
-    userData.value = await response.json();
+    await fetchUserData();
   } catch (error) {
     console.error('Failed to refresh user data:', error);
   }
 };
+
+onMounted(async () => {
+  window.addEventListener('hashchange', handleHashChange);
+  try {
+    await authStore.checkAuth();
+  } catch (error) {
+    console.error('Failed to check login:', error);
+  }
+  if (!authStore.isAuthenticated) {
+    status.value = 'ready';
+    return;
+  }
+  await loadUserData();
+
+  const hash = window.location.hash.substring(1);
+  if (isAvailable(hash)) {
+    activeSection.value = hash;
+  } else if (
+    userData.value &&
+    userData.value.discord_id == null &&
+    userData.value.teamspeak_id == null
+  ) {
+    activeSection.value = 'settings';
+  }
+});
+
+onBeforeUnmount(() =>
+  window.removeEventListener('hashchange', handleHashChange)
+);
 
 const handleLogout = async () => {
   try {
@@ -260,216 +275,91 @@ const handleLogout = async () => {
       credentials: 'same-origin',
       headers: authStore.csrfHeaders(),
     });
-
-    if (response.ok) {
-      await authStore.checkAuth();
-    }
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    await authStore.checkAuth();
   } catch (error) {
     console.error('Logout failed:', error);
+    showToast(
+      'Abmelden hat nicht geklappt. Bitte versuche es erneut.',
+      'error'
+    );
   }
 };
 </script>
 
 <style scoped>
-.profile-nav {
-  display: none;
-}
-
-.profile-page {
-  min-height: 100vh;
-  background-color: var(--clr-background);
-}
-
-.ranking-toggle {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin: 1rem 0 2rem;
-}
-
-.toggle-button {
-  background: var(--clr-transparent-light);
-  border: 2px solid var(--clr-border);
-  border-radius: 12px;
-  padding: 0.8rem 1.5rem;
-  color: var(--clr-text-secondary);
-  font-size: 1rem;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  min-width: 180px;
-  justify-content: center;
-}
-
-.toggle-button:hover {
-  background: var(--clr-transparent-middle);
-  transform: translateY(-2px);
+.group-title {
   color: var(--clr-text-primary);
+  font-size: 1.15rem;
 }
 
-.toggle-button.active {
-  background: var(--clr-primary-transparent);
-  border-color: var(--clr-border-strong);
-  color: var(--clr-primary);
-  box-shadow: 0 4px 12px var(--clr-primary-transparent-strong);
+.group-intro {
+  max-width: 65ch;
+  margin: 0.2rem 0 0.9rem;
+  color: var(--clr-muted);
+  line-height: 1.5;
+  font-size: 0.94rem;
 }
 
-.button-icon {
-  font-size: 1.1rem;
+:deep(.settings-card) {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
+  overflow: hidden;
 }
 
-@media (max-width: 768px) {
-  .ranking-toggle {
-    flex-direction: column;
-    align-items: center;
+.voice {
+  display: grid;
+  align-items: start;
+  gap: 2.25rem 1.5rem;
+}
+
+@media (min-width: 1500px) {
+  .voice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  
-  .toggle-button {
-    width: 100%;
-    max-width: 300px;
-  }
 }
 
-.stats-container {
-  margin-top: 2rem;
-  padding: 2rem;
-  background: var(--clr-background);
+.load-error {
+  padding: 2.5rem;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 16px;
 }
 
-.skin-container {
-  margin-top: 2rem;
-  padding: 2rem;
+.load-error h2 {
+  color: var(--clr-text-primary);
+  font-size: 1.3rem;
+}
+
+.load-error p {
+  margin: 0.4rem 0 1.25rem;
+  color: var(--clr-muted);
+}
+
+.skeleton {
   background: var(--clr-surface);
   border-radius: 16px;
-  border: 1px solid var(--clr-border);
+  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
-.settings-container {
-  margin-top: 2rem;
-  padding: 2rem;
-  background: var(--clr-surface);
-  border-radius: 12px;
-  border: 1px solid var(--clr-border);
-  z-index: 1;
-  position: relative;
+.skeleton-sidebar {
+  height: 420px;
 }
 
-.ranking-page {
-  min-height: 100vh;
-  background-color: var(--clr-background);
+.skeleton-content {
+  height: 560px;
 }
 
-.profile-container {
-  width: 100%;
-  margin: 0 auto;
-  background-color: var(--clr-card-background);
-  padding: 40px 20px 40px;
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.5;
+  }
 }
 
-.profile-container h1 {
-  font-size: 2.5rem;
-  color: var(--clr-text-primary);
-  margin-bottom: 2rem;
-  text-align: center;
-}
-
-.settings-section {
-  padding: 2rem;
-  background-color: var(--clr-surface-2);
-  border: 1px solid var(--clr-border);
-  border-radius: 10px;
-  margin-top: 2rem;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.settings-section h3 {
-  color: var(--clr-text-primary);
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-}
-
-.settings-section p {
-  color: var(--clr-text-secondary);
-  margin-bottom: 1rem;
-  max-width: 400px;
-}
-
-.logout-button {
-  background-color: var(--clr-error) !important;
-  color: white !important;
-  width: auto !important;
-  min-width: 200px !important;
-}
-
-.logout-button:hover {
-  background-color: var(--clr-error-hover) !important;
-}
-
-.loading-container {
-  text-align: center;
-  margin-top: 2rem;
-  color: var(--clr-text-secondary);
-}
-
-.info-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 1.5rem;
-  background: var(--clr-surface-2);
-  border-radius: 12px;
-  padding: 2rem;
-  border: 1px solid var(--clr-border);
-  margin-bottom: 2rem;
-}
-
-.info-icon {
-  font-size: 2.5rem;
-  color: var(--clr-primary);
-}
-
-.info-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.info-content h4 {
-  font-size: 1.5rem;
-  margin-bottom: 0.75rem;
-  color: var(--clr-text-primary);
-}
-
-.info-content p {
-  font-size: 1rem;
-  margin-bottom: 1.5rem;
-  color: var(--clr-text-secondary);
-  line-height: 1.5;
-}
-
-.logout-section {
-  padding: 2rem;
-  background-color: var(--clr-surface-2);
-  border: 1px solid var(--clr-border);
-  border-radius: 10px;
-  margin-top: 2rem;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-@media (max-width: 768px) {
-  .profile-container {
-    padding-top: 56px;
+@media (max-width: 960px) {
+  .skeleton-sidebar {
+    height: 150px;
   }
 }
 </style>

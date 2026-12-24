@@ -18,11 +18,11 @@
     <div class="legend">
       <div class="legend-item">
         <span class="legend-dot discord-dot"></span>
-        <span class="legend-text">Discord — {{ formatTime(discordTime) }}</span>
+        <span class="legend-text">Discord: {{ formatTime(discordTime) }}</span>
       </div>
       <div class="legend-item">
         <span class="legend-dot teamspeak-dot"></span>
-        <span class="legend-text">TeamSpeak — {{ formatTime(teamspeakTime) }}</span>
+        <span class="legend-text">TeamSpeak: {{ formatTime(teamspeakTime) }}</span>
       </div>
     </div>
   </div>
@@ -46,7 +46,7 @@ const animatedTeamspeakPercent = ref(0);
 const formatTime = (minutes) => {
   const hours = Math.floor(minutes / 60);
   if (hours === 0) return `${minutes} Min`;
-  return `${hours} Std`;
+  return `${hours.toLocaleString('de-DE')} Std`;
 };
 
 onMounted(() => {
@@ -61,7 +61,7 @@ onMounted(() => {
 .platform-breakdown {
   background: var(--clr-surface);
   border: 1px solid var(--clr-border);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
   margin-bottom: 2rem;
   z-index: 1;
@@ -76,9 +76,8 @@ onMounted(() => {
 
 .breakdown-title {
   color: var(--clr-text-primary);
-  font-size: 1rem;
+  font-size: 1.15rem;
   margin-bottom: 1rem;
-  font-weight: 500;
 }
 
 .bar-container {
