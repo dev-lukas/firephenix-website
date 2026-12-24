@@ -30,6 +30,64 @@ import { ref } from 'vue';
 
 const patchnotes = ref([
   {
+    id: 5,
+    title: 'v1.3 - Ihr habt die Wahl',
+    date: '24. Dezember 2026',
+    description: 'Der Community Server, Abstimmungen und eine rundum neue Webseite',
+    blogContent: `
+      <h3>Der Community Server</h3>
+      <p>TTT ist nicht mehr allein! Ab sofort gibt es einen zweiten Server, und was darauf läuft, entscheidet ihr. Zur Wahl stehen Minecraft, Terraria, Palworld, Enshrouded, Satisfactory und Valheim.
+        Minecraft gibt es dabei gleich in sechs Varianten: ganz normal, mit Cobblemon oder als All the Mods 10, Prominence II, RLCraft und DeceasedCraft. Wer RLCraft wählt, ist selbst schuld.</p>
+      <p>Zum Start schläft der Server noch. Sobald sich <u>vier Leute</u> eine Abstimmung wünschen, geht es los, und das Spiel mit den meisten Stimmen startet danach von selbst.
+        Mitspielen darf jeder, der Discord oder TeamSpeak mit seinem Profil verbunden hat. Abstimmen könnt ihr <u>ab Level 6</u>.</p>
+      <p>Damit nicht jeden Tag eine andere Gruppe das Spiel wechselt, bleibt ein gewähltes Spiel mindestens 30 Tage. Außer es spielt keiner: Nach fünf Tagen ohne Spieler geht der Server wieder aus und ihr könnt neu wählen.
+        Eure Welt bleibt gespeichert. Kommt das Spiel später wieder dran, stimmt ihr ab, ob ihr weiterbaut oder frisch anfangt.</p>
+      <p>Zum aktuellen Stand und zur Abstimmung geht es <a href="/gameserver">hier entlang</a>. Alle Regeln stehen unter <a href="/wiki?tab=community">Wissenswert</a>.</p>
+
+      <h3>Minecraft im Profil</h3>
+      <p>Für Minecraft tragt ihr euren Namen im Profil unter Verbindungen ein und steht damit sofort auf der Whitelist. Beim ersten Beitreten bekommt ihr im Chat einen Code.
+        Gebt ihn innerhalb von sieben Tagen im Profil ein, dann gehört der Name fest zu euch.</p>
+
+      <h3>Alles neu, außer der Startseite</h3>
+      <p>Die Startseite mochte ich, die durfte bleiben. Den Rest habe ich neu gebaut. Auf dem PC war bisher viel zu viel leerer Platz, jetzt nutzen die Seiten den ganzen Bildschirm.</p>
+      <p>Im Profil findet ihr links ein Menü, und die Kosmetik ist jetzt eine Art Shop: Ihr seht jede Rüstung groß und wisst sofort, ob ihr sie schon habt, abholen könnt oder noch auf Kurs dafür seid.
+        Die Ranglisten beginnen mit einem Podium für die Top 10.</p>
+
+      <h3>Mehr Statistiken, mehr Rekorde</h3>
+      <p>Die Statistik zeigt euch nun einen Kalender des letzten Jahres und zu welchen Zeiten am meisten los ist. Die Hall of Fame ist von sechs auf <u>zwölf Rekorde</u> gewachsen, auch TTT ist jetzt dabei.
+        Dazu kommen der Spieler mit den meisten Rekorden und alle, die eine Season als Phönix beendet haben.</p>
+      <p>Einen Fehler muss ich dabei beichten: Die Wochentage in den Statistiken waren um einen Tag verschoben. Wer sich über seine fleißigen Sonntage gewundert hat, das waren Montage.</p>
+
+      <h3>Und jetzt ihr</h3>
+      <p>Wünscht euch eine Abstimmung und holt eure Leute dazu. Wenn euch ein Spiel fehlt oder etwas nicht klappt, schreibt mir!</p>
+      <p>Frohe Weihnachten euch allen, und viel Spaß beim Zocken über die Feiertage!</p>
+      <p>Lukas ~ Admin</p>
+    `,
+    images: [],
+    added: [
+      'Community Server mit Minecraft, Terraria, Palworld, Enshrouded, Satisfactory und Valheim',
+      'Abstimmungen über Spiel, Variante und Welt ab Level 6',
+      'Minecraft Account mit dem Profil verbinden',
+      'Podium für die Top 10 der Ranglisten',
+      'Sechs weitere Rekorde und die Phönixe vergangener Seasons in der Hall of Fame',
+      'Aktivitätskalender, Stoßzeiten und TTT Werte in der Statistik',
+      'Seite zum Community Server unter Wissenswert',
+    ],
+    changed: [
+      'Alle Seiten außer der Startseite neu gestaltet und für große Bildschirme angepasst',
+      'Profil mit Menü und neuer Kosmetik-Seite',
+      'Neue Bilder auf der TTT Seite',
+      'Anleitung für die Counter-Strike Texturen überarbeitet',
+      'Bilder und Video verkleinert: 13 statt 60 MB, die Seite lädt schneller',
+    ],
+    fixed: [
+      'Wochentage in den Statistiken waren um einen Tag verschoben',
+      'Spielersuche in der Rangliste springt wieder auf die erste Seite',
+      'Beim Suchen im FAQ öffnete sich die falsche Antwort',
+    ],
+    removed: [],
+  },
+  {
     id: 4,
     title: 'v1.2 - Season 2',
     date: '31. Mai 2026',
