@@ -24,8 +24,23 @@ describe('auth store', () => {
 
     expect(store.isAuthenticated).toBe(false);
     expect(store.isAdmin).toBe(false);
+    expect(store.isTeam).toBe(false);
     expect(store.steamId).toBeNull();
     expect(store.csrfToken).toBeNull();
+  });
+
+  it('counts moderators as team, but not as admins', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ authenticated: true, is_moderator: true })
+        )
+    );
+    const store = useAuthStore();
+    await store.checkAuth();
+    expect([store.isTeam, store.isAdmin]).toEqual([true, false]);
   });
 
   it('checkAuth() populates the state from a successful auth check', async () => {

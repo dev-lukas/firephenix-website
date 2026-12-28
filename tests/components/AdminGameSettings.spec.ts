@@ -117,7 +117,7 @@ describe('AdminGameSettings.vue', () => {
   });
 
   it('asks before a restart and names what needs a new world', async () => {
-    await open();
+    await open({ status: 'waiting', restarting: true });
     expect(button('Jetzt neu starten')!.attributes('disabled')).toBeDefined();
     await wrapper.find('#setting-size').setValue('1');
     await button('Speichern und neu starten')!.trigger('click');
@@ -127,6 +127,15 @@ describe('AdminGameSettings.vue', () => {
     await wrapper.find('dialog form').trigger('submit');
     await flushPromises();
     expect(sent()).toEqual([{ values: { size: 1 }, restart: true }]);
+  });
+
+  it('restarts without changes, too', async () => {
+    await open();
+    await button('Jetzt neu starten')!.trigger('click');
+    expect(wrapper.text()).toContain('gesichert und startet neu.');
+    await wrapper.find('dialog form').trigger('submit');
+    await flushPromises();
+    expect(sent()).toEqual([{ values: {}, restart: true }]);
   });
 
   it('offers no restart while the game is off', async () => {
@@ -151,6 +160,20 @@ describe('AdminGameSettings.vue', () => {
     expect(wrapper.text()).toContain(
       'Mit diesen Werten ist das Spiel nicht gestartet'
     );
+  });
+
+  it('leaves locked settings alone', async () => {
+    const values = settings();
+    Object.assign(values.groups[0].fields[0], { locked: true, value: 20 });
+    await open({ groups: values.groups });
+    expect(
+      wrapper.find('#setting-players').attributes('disabled')
+    ).toBeDefined();
+    expect(wrapper.text()).toContain('Nur Admins');
+    await button('Alles auf Standard')!.trigger('click');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(sent()).toEqual([{ values: { PVP: null }, restart: false }]);
   });
 
   it('warns before unsaved changes are lost', async () => {

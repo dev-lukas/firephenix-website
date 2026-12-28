@@ -23,9 +23,28 @@
             <br />{{ formatSleepsFrom(data.server.sleeps_from) }}
           </template>
         </p>
-        <div class="actions">
+        <div v-if="authStore.isAdmin || !asleep" class="actions">
           <button
-            v-if="data.server.status === 'sleeping'"
+            v-if="!asleep"
+            type="button"
+            :disabled="!lastGame || lastGame.restart === 'running'"
+            @click="
+              dialog = {
+                title: `${lastGame?.name} neu starten?`,
+                text: `Das Spiel wird gespeichert, gesichert und startet neu. Das dauert ein paar Minuten.${playing}`,
+                label: 'Neu starten',
+                danger: data.server.players > 0,
+                path: 'restart',
+                body: {},
+              }
+            "
+          >
+            {{
+              lastGame?.restart === 'running' ? 'Startet neu …' : 'Neu starten'
+            }}
+          </button>
+          <button
+            v-if="authStore.isAdmin && asleep"
             type="button"
             :disabled="!lastGame"
             @click="
@@ -41,7 +60,7 @@
             Einschalten
           </button>
           <button
-            v-else
+            v-else-if="authStore.isAdmin"
             type="button"
             class="danger"
             @click="
@@ -66,7 +85,13 @@
               <small v-else-if="!asleep && game.id === data.desired_game">
                 Wird gestartet
               </small>
-              <small v-if="game.settings_status === 'failed'" class="error">
+              <small v-if="game.restart === 'failed'" class="error">
+                Neustart hat nicht geklappt
+              </small>
+              <small
+                v-else-if="game.settings_status === 'failed'"
+                class="error"
+              >
                 Startet nicht mit den neuen Einstellungen
               </small>
               <small v-else-if="game.changed_settings" class="changed">
@@ -83,7 +108,7 @@
                 Einstellungen
               </button>
               <button
-                v-if="game.has_world"
+                v-if="authStore.isAdmin && game.has_world"
                 type="button"
                 @click="
                   dialog = {
@@ -99,7 +124,7 @@
                 Neue Welt
               </button>
               <button
-                v-if="asleep"
+                v-if="authStore.isAdmin && asleep"
                 type="button"
                 @click="
                   dialog = {
@@ -114,7 +139,7 @@
                 Starten
               </button>
               <button
-                v-else
+                v-else-if="authStore.isAdmin"
                 type="button"
                 :disabled="game.id === data.desired_game"
                 @click="
@@ -159,7 +184,7 @@
               </li>
             </template>
           </ul>
-          <div class="actions">
+          <div v-if="authStore.isAdmin" class="actions">
             <button
               type="button"
               @click="
@@ -197,7 +222,7 @@
             Gerade läuft keine. {{ data.requests.count }} von
             {{ data.requests.needed }} wollen eine.
           </p>
-          <div class="actions">
+          <div v-if="authStore.isAdmin" class="actions">
             <button
               type="button"
               :disabled="data.options.length < 2"
@@ -238,7 +263,8 @@
               {{ account.user_name ?? `#${account.user_id}` }}
             </button>
           </span>
-          <span class="actions">
+          <small v-if="account.protected">Team</small>
+          <span v-else class="actions">
             <button type="button" @click="askAccount(account)">
               {{ account.blocked ? 'Entsperren' : 'Sperren' }}
             </button>
@@ -280,6 +306,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useToast } from '../../../composables/useToast';
 import { adminFetch, formatDate } from '../../../services/admin';
+import { useAuthStore } from '../../../services/auth';
 import {
   formatRemaining,
   formatSleepsFrom,
@@ -295,7 +322,7 @@ interface Dialog {
   text: string;
   label: string;
   danger?: boolean;
-  path: 'game' | 'power' | 'vote' | 'minecraft';
+  path: 'game' | 'power' | 'restart' | 'vote' | 'minecraft';
   body: Record<string, unknown>;
 }
 
@@ -309,6 +336,7 @@ const STATUS = {
 };
 
 const { showToast } = useToast();
+const authStore = useAuthStore();
 const data = ref<AdminCommunityServer | null>(null);
 const error = ref('');
 const dialog = ref<Dialog | null>(null);

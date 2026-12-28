@@ -27,6 +27,7 @@
             <div class="text">
               <label :for="`setting-${field.name}`">{{ field.label }}</label>
               <span v-if="field.new_world" class="tag">Nur neue Welt</span>
+              <span v-if="field.locked" class="tag">Nur Admins</span>
               <p v-if="field.hint" :id="`hint-${field.name}`" class="hint">
                 {{ field.hint }}
               </p>
@@ -39,6 +40,7 @@
               >
                 Standard: {{ formatValue(field, field.default) }}
                 <button
+                  v-if="!field.locked"
                   type="button"
                   class="link"
                   :aria-label="`${field.label} zurücksetzen`"
@@ -52,6 +54,7 @@
               <input
                 v-if="field.type === 'switch'"
                 :id="`setting-${field.name}`"
+                :disabled="field.locked"
                 v-model="draft[field.name]"
                 class="switch"
                 type="checkbox"
@@ -63,6 +66,7 @@
               <select
                 v-else-if="field.type === 'choice'"
                 :id="`setting-${field.name}`"
+                :disabled="field.locked"
                 v-model="draft[field.name]"
                 :aria-describedby="
                   field.hint ? `hint-${field.name}` : undefined
@@ -79,6 +83,7 @@
               <template v-else-if="field.type === 'number'">
                 <input
                   :id="`setting-${field.name}`"
+                  :disabled="field.locked"
                   type="number"
                   inputmode="decimal"
                   :value="draft[field.name]"
@@ -100,6 +105,7 @@
               <input
                 v-else
                 :id="`setting-${field.name}`"
+                :disabled="field.locked"
                 v-model="draft[field.name]"
                 class="wide"
                 type="text"
@@ -157,8 +163,9 @@
       @close="dialog = null"
     >
       <p class="muted">
-        Das Spiel wird gespeichert, gesichert und startet mit den neuen
-        Einstellungen. Das dauert ein paar Minuten.{{ playing }}
+        Das Spiel wird gespeichert, gesichert und startet
+        {{ changeCount || pending ? 'mit den neuen Einstellungen' : 'neu' }}.
+        Das dauert ein paar Minuten.{{ playing }}
       </p>
       <p v-if="onlyNewWorld.length" class="muted">
         Erst in einer neuen Welt gilt: {{ onlyNewWorld.join(', ') }}.
@@ -219,15 +226,15 @@ const problems = computed(() =>
 );
 const invalid = computed(() => Object.values(problems.value).some(Boolean));
 const hasOverrides = computed(() =>
-  fields.value.some((field) => draft.value[field.name] !== field.default)
+  fields.value.some(
+    (field) => !field.locked && draft.value[field.name] !== field.default
+  )
 );
 const pending = computed(() => data.value?.status === 'waiting');
 const starting = computed(() => pending.value && !!data.value?.restarting);
 const canRestart = computed(
   () =>
-    !busy.value &&
-    !invalid.value &&
-    (changeCount.value > 0 || (pending.value && !starting.value))
+    !busy.value && !invalid.value && (changeCount.value > 0 || !starting.value)
 );
 const onlyNewWorld = computed(() =>
   fields.value
@@ -241,7 +248,7 @@ const statusText = computed(() => {
       return 'Mit diesen Werten ist das Spiel nicht gestartet. Es läuft deshalb mit den vorherigen Einstellungen. Ändere die Werte und starte neu.';
     case 'waiting':
       return starting.value && data.value!.running
-        ? 'Das Spiel startet gerade mit den neuen Einstellungen.'
+        ? 'Das Spiel startet gerade neu.'
         : 'Gespeichert, gilt ab dem nächsten Start.';
     case 'active':
       return 'Das Spiel nutzt diese Einstellungen.';
@@ -274,7 +281,10 @@ const startOver = () => {
 
 const resetAll = () => {
   draft.value = Object.fromEntries(
-    fields.value.map((field) => [field.name, field.default])
+    fields.value.map((field) => [
+      field.name,
+      field.locked ? field.value : field.default,
+    ])
   );
 };
 
@@ -446,6 +456,11 @@ label {
   color: var(--clr-muted);
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+.control :disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .hint,

@@ -73,6 +73,8 @@ export interface GameSetting {
   unit: string | null;
   type: 'switch' | 'number' | 'choice' | 'text';
   new_world: boolean;
+  /** Only admins may change it, and this is a moderator */
+  locked?: boolean;
   default: SettingValue;
   value: SettingValue;
   choices?: { value: SettingValue; label: string }[];
@@ -103,12 +105,16 @@ export interface AdminCommunityServer extends CommunityServer {
     has_settings: boolean;
     changed_settings: number;
     settings_status: SettingsStatus;
+    /** An ordered restart that is under way or did not bring the game back */
+    restart: 'running' | 'failed' | null;
   }[];
   minecraft_accounts: {
     steam_id: string;
     name: string;
     confirmed: boolean;
     blocked: boolean;
+    /** Part of the team, so moderators cannot change it */
+    protected?: boolean;
     created_at: string;
     user_id: number | null;
     user_name: string | null;

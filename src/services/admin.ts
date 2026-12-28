@@ -21,8 +21,11 @@ export const linkedPlatforms = (
   player: Parameters<typeof platformId>[0]
 ): Platform[] => PLATFORMS.filter((platform) => platformId(player, platform));
 
+export const TEAM_ONLY = 'Accounts vom Team kann nur ein Admin ändern';
+
 /** Everything except bringing back and moving time needs an active player */
 export const editBlocker = (player: PlayerDetail): string | null => {
+  if (player.protected) return TEAM_ONLY;
   if (player.ranking.disabled) return 'Erst wieder in die Rangliste aufnehmen';
   if (!linkedPlatforms(player).length) return 'Keine Plattform verbunden';
   return null;
@@ -40,6 +43,7 @@ const ERRORS: Record<string, string> = {
   'User not found': 'Diesen Spieler gibt es nicht mehr.',
   'ranking-disabled users cannot be edited':
     'Der Spieler ist aus der Rangliste ausgeschlossen.',
+  'team accounts are protected': 'Accounts vom Team kann nur ein Admin ändern.',
   'user has no linked platform': 'Der Spieler hat keine Plattform verbunden.',
   'user has no SteamID': 'Der Spieler hat kein Steam-Konto verbunden.',
   'season_time must not exceed total_time':
@@ -122,8 +126,12 @@ const ACTIONS: Record<string, string> = {
   community_new_world: 'Community Server mit neuer Welt gestartet',
   community_power_on: 'Community Server eingeschaltet',
   community_power_off: 'Community Server ausgeschaltet',
+  community_restart: 'Community Server neu gestartet',
   community_settings: 'Spieleinstellungen geändert',
   community_settings_refused: 'Spiel startet nicht mit neuen Einstellungen',
+  ttt_restart: 'TTT Server neu gestartet',
+  ttt_start: 'TTT Server gestartet',
+  ttt_stop: 'TTT Server gestoppt',
   community_vote_start: 'Abstimmung gestartet',
   community_vote_finish: 'Abstimmung ausgezählt',
   community_vote_cancel: 'Abstimmung abgebrochen',
@@ -183,8 +191,9 @@ const describeChange = ({
         ...(summary.restart ? ['neu gestartet'] : []),
       ].join(', ');
     }
+    case 'community_restart':
     case 'community_settings_refused':
-      return String(target.name ?? target.game);
+      return String(target.name ?? '');
     case 'community_set_game':
       return summary.after
         ? `${summary.before ?? 'nichts'} → ${summary.after}`
