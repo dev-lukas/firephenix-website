@@ -40,7 +40,11 @@
             >. Grund: {{ player.ranking.disabled_reason }}</template
           >
         </p>
-        <button type="button" @click="$emit('action', 'include')">
+        <button
+          v-if="!player.protected"
+          type="button"
+          @click="$emit('action', 'include')"
+        >
           Wieder aufnehmen
         </button>
       </div>
@@ -101,7 +105,7 @@
     </div>
 
     <section class="history">
-      <h3>Was Admins hier geändert haben</h3>
+      <h3>Was das Team hier geändert hat</h3>
       <AdminLog :player-id="player.id" :revision="revision" />
     </section>
   </div>
@@ -125,6 +129,7 @@ import discordImage from '../../../assets/images/other/discord.webp';
 import teamspeakImage from '../../../assets/images/other/teamspeak.webp';
 import {
   PLATFORMS,
+  TEAM_ONLY,
   editBlocker,
   formatDate,
   formatLastSeen,
@@ -132,6 +137,7 @@ import {
   platformId,
   platformName,
 } from '../../../services/admin';
+import { useAuthStore } from '../../../services/auth';
 import { getRank } from '../../../services/cosmetics';
 import {
   formatLevel,
@@ -193,7 +199,10 @@ interface ActionItem {
   icon: IconDefinition;
   blocked?: string | null;
   danger?: boolean;
+  adminOnly?: boolean;
 }
+
+const authStore = useAuthStore();
 
 const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
   const { player } = props;
@@ -203,7 +212,8 @@ const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
     player.special_achievements.map(({ name }) => name)
   );
   const skins = player.season_skins?.length ?? 0;
-  return [
+  const protectedBy = player.protected ? TEAM_ONLY : null;
+  const all: { title: string; items: ActionItem[] }[] = [
     {
       title: 'Zeit',
       items: [
@@ -226,6 +236,7 @@ const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
           label: 'Zeit übertragen',
           info: 'An einen anderen Spieler',
           icon: faArrowRightArrowLeft,
+          adminOnly: true,
           blocked: linked.length ? null : 'Keine Plattform verbunden',
         },
       ],
@@ -240,6 +251,7 @@ const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
             ? `Hat schon ${skins} ${skins === 1 ? 'Skin' : 'Skins'}`
             : 'Hat noch keinen Skin',
           icon: faShirt,
+          adminOnly: true,
           blocked: player.steam_id ? null : 'Kein Steam-Konto verbunden',
         },
         {
@@ -259,6 +271,7 @@ const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
           label: 'Plattform trennen',
           info: 'Vom Steam-Konto lösen',
           icon: faLinkSlash,
+          adminOnly: true,
           blocked: !player.steam_id
             ? 'Kein Steam-Konto verbunden'
             : linked.length
@@ -271,17 +284,23 @@ const groups = computed<{ title: string; items: ActionItem[] }[]>(() => {
               label: 'Wieder aufnehmen',
               info: 'Zurück in die Rangliste',
               icon: faRotateLeft,
+              blocked: protectedBy,
             }
           : {
               action: 'exclude',
               label: 'Ausschließen',
               info: 'Aus der Rangliste nehmen',
               icon: faBan,
+              blocked: protectedBy,
               danger: true,
             },
       ],
     },
   ];
+  return all.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => authStore.isAdmin || !item.adminOnly),
+  }));
 });
 </script>
 

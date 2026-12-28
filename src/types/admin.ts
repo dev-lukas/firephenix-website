@@ -28,6 +28,8 @@ export interface LoginStreak {
 
 export interface PlayerDetail {
   id: number;
+  /** Part of the team, so moderators cannot change it */
+  protected?: boolean;
   steam_id: string | null;
   discord_id: string | null;
   teamspeak_id: string | null;

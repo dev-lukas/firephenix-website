@@ -33,7 +33,7 @@
 
     <section class="card">
       <button
-        v-for="item in COMMANDS"
+        v-for="item in commands"
         :key="item.id"
         type="button"
         class="command"
@@ -81,6 +81,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../composables/useToast';
 import { adminFetch } from '../../../services/admin';
+import { useAuthStore } from '../../../services/auth';
 import type { TttStatus } from '../../../types/admin';
 import AdminDialog from './AdminDialog.vue';
 
@@ -135,6 +136,10 @@ const WAITING_POLL_MS = 5_000;
 const WAITING_MAX_MS = 180_000;
 
 const { showToast } = useToast();
+const authStore = useAuthStore();
+const commands = computed(() =>
+  COMMANDS.filter(({ id }) => authStore.isAdmin || id === 'restart')
+);
 const status = ref<TttStatus | null>(null);
 const checkedAt = ref('');
 const error = ref('');

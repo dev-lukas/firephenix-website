@@ -30,7 +30,13 @@
             entry.player_name ?? entry.target_identifiers.steam_id64
           }}</template>
         </p>
-        <p class="admin">von {{ entry.admin_name ?? entry.admin_steam_id }}</p>
+        <p class="admin">
+          {{
+            entry.admin_steam_id === 'server'
+              ? 'vom Server gemeldet'
+              : `von ${entry.admin_name ?? entry.admin_steam_id}`
+          }}
+        </p>
       </li>
     </ol>
     <button

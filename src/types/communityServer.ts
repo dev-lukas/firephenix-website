@@ -61,15 +61,60 @@ export interface CommunityServer {
   };
 }
 
+/** waiting: counts from the next start. failed: the game did not start with it */
+export type SettingsStatus = 'default' | 'waiting' | 'active' | 'failed';
+
+export type SettingValue = string | number | boolean;
+
+export interface GameSetting {
+  name: string;
+  label: string;
+  hint: string | null;
+  unit: string | null;
+  type: 'switch' | 'number' | 'choice' | 'text';
+  new_world: boolean;
+  /** Only admins may change it, and this is a moderator */
+  locked?: boolean;
+  default: SettingValue;
+  value: SettingValue;
+  choices?: { value: SettingValue; label: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  max_length?: number;
+}
+
+export interface GameSettings {
+  id: string;
+  name: string;
+  status: SettingsStatus;
+  running: boolean;
+  /** The last change was saved together with a restart */
+  restarting: boolean;
+  players: number;
+  groups: { title: string; fields: GameSetting[] }[];
+}
+
 export interface AdminCommunityServer extends CommunityServer {
   reported_at: string | null;
   desired_game: string | null;
-  games: { id: string; name: string; has_world: boolean }[];
+  games: {
+    id: string;
+    name: string;
+    has_world: boolean;
+    has_settings: boolean;
+    changed_settings: number;
+    settings_status: SettingsStatus;
+    /** An ordered restart that is under way or did not bring the game back */
+    restart: 'running' | 'failed' | null;
+  }[];
   minecraft_accounts: {
     steam_id: string;
     name: string;
     confirmed: boolean;
     blocked: boolean;
+    /** Part of the team, so moderators cannot change it */
+    protected?: boolean;
     created_at: string;
     user_id: number | null;
     user_name: string | null;

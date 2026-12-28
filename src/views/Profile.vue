@@ -142,7 +142,7 @@ const SECTIONS: Record<string, { title: string; intro?: string }> = {
   'admin-community': { title: 'Community Server' },
   'admin-log': {
     title: 'Verlauf',
-    intro: 'Alles, was Admins geändert haben, das Neueste zuerst.',
+    intro: 'Alles, was das Team geändert hat, das Neueste zuerst.',
   },
 };
 
@@ -175,9 +175,9 @@ const navGroups = computed<SideNavGroup[]>(() => {
       ],
     },
   ];
-  if (authStore.isAdmin) {
+  if (authStore.isTeam) {
     groups.push({
-      label: 'Admin',
+      label: authStore.isAdmin ? 'Admin' : 'Moderation',
       items: [
         { id: 'admin', label: 'Spieler', icon: faUsers },
         { id: 'admin-server', label: 'TTT Server', icon: faServer },
@@ -194,7 +194,7 @@ const navGroups = computed<SideNavGroup[]>(() => {
 });
 
 const isAvailable = (id: string) =>
-  Object.hasOwn(SECTIONS, id) && (!id.startsWith('admin') || authStore.isAdmin);
+  Object.hasOwn(SECTIONS, id) && (!id.startsWith('admin') || authStore.isTeam);
 
 const navigate = (id: string) => {
   if (!isAvailable(id) || id === activeSection.value) return;
