@@ -2,6 +2,8 @@ import { useAuthStore } from './auth';
 import { getRank } from './cosmetics';
 import { formatTime } from './format';
 import { getRomanTimeString } from './romanTimeString';
+import { plainValue } from './gameSettings';
+import type { SettingValue } from '../types/communityServer';
 import type { AuditEntry, Platform, PlayerDetail } from '../types/admin';
 
 export const PLATFORMS: Platform[] = ['teamspeak', 'discord'];
@@ -120,6 +122,8 @@ const ACTIONS: Record<string, string> = {
   community_new_world: 'Community Server mit neuer Welt gestartet',
   community_power_on: 'Community Server eingeschaltet',
   community_power_off: 'Community Server ausgeschaltet',
+  community_settings: 'Spieleinstellungen geändert',
+  community_settings_refused: 'Spiel startet nicht mit neuen Einstellungen',
   community_vote_start: 'Abstimmung gestartet',
   community_vote_finish: 'Abstimmung ausgezählt',
   community_vote_cancel: 'Abstimmung abgebrochen',
@@ -167,6 +171,20 @@ const describeChange = ({
       return String(summary.achievement_name ?? '');
     case 'community_new_world':
       return String(summary.after ?? '');
+    case 'community_settings': {
+      const changes = Object.entries(
+        (summary.changes ?? {}) as Record<string, [SettingValue, SettingValue]>
+      ).map(
+        ([label, [before, after]]) =>
+          `${label} ${plainValue(before)} → ${plainValue(after)}`
+      );
+      return [
+        `${target.name ?? target.game}: ${changes.join(', ') || 'nichts geändert'}`,
+        ...(summary.restart ? ['neu gestartet'] : []),
+      ].join(', ');
+    }
+    case 'community_settings_refused':
+      return String(target.name ?? target.game);
     case 'community_set_game':
       return summary.after
         ? `${summary.before ?? 'nichts'} → ${summary.after}`

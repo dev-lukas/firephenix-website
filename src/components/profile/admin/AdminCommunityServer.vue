@@ -2,6 +2,12 @@
   <p v-if="!data" class="muted" role="status">
     {{ error || 'Wird geladen …' }}
   </p>
+  <AdminGameSettings
+    v-else-if="settingsFor"
+    :game="settingsFor.id"
+    :name="settingsFor.name"
+    @close="closeSettings"
+  />
   <div v-else class="admin-community">
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <div class="grid">
@@ -60,8 +66,22 @@
               <small v-else-if="!asleep && game.id === data.desired_game">
                 Wird gestartet
               </small>
+              <small v-if="game.settings_status === 'failed'" class="error">
+                Startet nicht mit den neuen Einstellungen
+              </small>
+              <small v-else-if="game.changed_settings" class="changed">
+                {{ game.changed_settings }}
+                {{ game.changed_settings === 1 ? 'Wert' : 'Werte' }} geändert
+              </small>
             </span>
             <span class="actions">
+              <button
+                v-if="game.has_settings"
+                type="button"
+                @click="settingsFor = game"
+              >
+                Einstellungen
+              </button>
               <button
                 v-if="game.has_world"
                 type="button"
@@ -266,6 +286,7 @@ import {
 } from '../../../services/communityServer';
 import type { AdminCommunityServer } from '../../../types/communityServer';
 import AdminDialog from './AdminDialog.vue';
+import AdminGameSettings from './AdminGameSettings.vue';
 
 defineEmits<{ (e: 'open-player', id: number): void }>();
 
@@ -291,6 +312,7 @@ const { showToast } = useToast();
 const data = ref<AdminCommunityServer | null>(null);
 const error = ref('');
 const dialog = ref<Dialog | null>(null);
+const settingsFor = ref<AdminCommunityServer['games'][number] | null>(null);
 
 const asleep = computed(() => data.value?.server.status === 'sleeping');
 const lastGame = computed(() =>
@@ -334,6 +356,11 @@ const refresh = async () => {
   } catch (reason) {
     if (id === latest) error.value = (reason as Error).message;
   }
+};
+
+const closeSettings = () => {
+  settingsFor.value = null;
+  refresh();
 };
 
 const run = async () => {
@@ -420,6 +447,10 @@ small {
 
 small.error {
   color: var(--clr-danger);
+}
+
+small.changed {
+  color: var(--clr-muted);
 }
 
 .actions {
